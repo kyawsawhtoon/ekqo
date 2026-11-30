@@ -278,13 +278,13 @@ namespace Ekqo.Game
             yield return Walk(_childCorner, "child_down", "child_down_step", false);
             yield return Walk(_childStop, "child_side", "child_side_step", false);
             _child.SetSprite("child_side");
-            var from = _world.Focus;
+            var from = _world.CameraFocus;
             for (var t = 0f; t < 1; t += Time.deltaTime * 1.5f)
             {
-                _world.Focus = Vector2.Lerp(from, _focus, Mathf.SmoothStep(0, 1, t));
+                _world.CameraFocus = Vector2.Lerp(from, _focus, Mathf.SmoothStep(0, 1, t));
                 yield return null;
             }
-            _world.Focus = _focus;
+            _world.CameraFocus = _focus;
         }
 
         private IEnumerator Walk(Vector2 to, string still, string step, bool left)
@@ -296,7 +296,7 @@ namespace Ekqo.Game
                 _child.Pos = Vector2.MoveTowards(_child.Pos, to, WalkSpeed * Time.deltaTime);
                 steps += Time.deltaTime;
                 _child.SetSprite(Mathf.FloorToInt(steps / 0.18f) % 2 == 0 ? still : step);
-                _world.Focus = _child.Pos + new Vector2(PixelArt.Tile / 2f, PixelArt.Tile / 2f);
+                _world.CameraFocus = _child.Pos + new Vector2(PixelArt.Tile / 2f, PixelArt.Tile / 2f);
                 yield return null;
             }
             _child.SetSprite(still);
@@ -672,7 +672,7 @@ namespace Ekqo.Game
             _child.Pos = _childStart;
             _child.FaceLeft(false);
             _child.SetSprite("child_down");
-            _world.Focus = _childStart + new Vector2(PixelArt.Tile / 2f, PixelArt.Tile / 2f);
+            _world.CameraFocus = _childStart + new Vector2(PixelArt.Tile / 2f, PixelArt.Tile / 2f);
             _fall.Progress = -1;
         }
 

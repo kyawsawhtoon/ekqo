@@ -223,14 +223,14 @@ namespace Ekqo.Game
 
     /// <summary>
     /// The top-down world: the map as a background, with sprites placed in map pixels on top.
-    /// The camera keeps Focus (in map pixels) near the middle of the screen, a little above
+    /// The camera keeps CameraFocus (in map pixels) near the middle of the screen, a little above
     /// centre so the dialogue box at the bottom never hides the action.
     /// </summary>
     internal sealed class PixelWorld : VisualElement
     {
         /// <summary>How many tiles tall the view is at most; fewer tiles means a closer camera.</summary>
         public float RowsInView = 9;
-        public Vector2 Focus;
+        public Vector2 CameraFocus;
         public float Scale { get; private set; } = 1;
         public Vector2 Offset { get; private set; }
         public readonly PixelMap Map;
@@ -271,8 +271,8 @@ namespace Ekqo.Game
             var mw = Map.PixelWidth;
             var mh = Map.PixelHeight;
             Scale = Mathf.Max(w / mw, h / mh, h / (RowsInView * PixelArt.Tile));
-            var ox = Mathf.Clamp(w * 0.5f - Focus.x * Scale, w - mw * Scale, 0);
-            var oy = Mathf.Clamp(h * 0.42f - Focus.y * Scale, h - mh * Scale, 0);
+            var ox = Mathf.Clamp(w * 0.5f - CameraFocus.x * Scale, w - mw * Scale, 0);
+            var oy = Mathf.Clamp(h * 0.42f - CameraFocus.y * Scale, h - mh * Scale, 0);
             Offset = new Vector2(Mathf.Round(ox), Mathf.Round(oy));
             _ground.style.left = Offset.x;
             _ground.style.top = Offset.y;
