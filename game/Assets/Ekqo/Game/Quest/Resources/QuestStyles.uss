@@ -49,6 +49,11 @@ Label { -unity-text-generator: advanced; white-space: normal; color: rgb(40, 30,
                 -unity-text-align: middle-center; padding: 8px 16px; border-radius: 8px; border-width: 4px;
                 border-color: rgb(27, 26, 44); background-color: rgba(27, 26, 44, 0.80); }
 
+/* A short note while exploring ("Walk closer to look at it.") */
+.note         { position: absolute; left: 30%; right: 30%; top: 16%; font-size: 20px; color: rgb(27, 26, 44);
+                -unity-text-align: middle-center; padding: 6px 12px; border-radius: 6px; border-width: 4px;
+                border-color: rgb(27, 26, 44); background-color: rgb(255, 226, 122); }
+
 /* Choices: picture and phrase cards in two columns, left and right of Ekqo */
 .choices      { position: absolute; left: 2%; right: 2%; top: 18%; bottom: 25%; flex-direction: row;
                 justify-content: space-between; align-items: center; }

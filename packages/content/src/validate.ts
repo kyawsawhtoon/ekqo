@@ -165,7 +165,15 @@ for (const ed of existsSync(editionsDir) ? readdirSync(editionsDir) : []) {
     if (!eq.say_review && (eq.say.length < 6 || eq.say.length > 8)) warn(file, `${eq.say.length} words to say (learning design asks for 6-8)`);
     for (const s of q.steps) if (s.type === "teach") s.concepts.forEach((c) => eq.say.includes(c) || warn(`${file}#${s.id}`, `teaches ${c}, which is not in this edition's say list`));
 
-    const stepIds = new Set(q.steps.map((s) => s.id));
+    const stepIds = new Set<string>(q.steps.map((s) => s.id));
+    // Things to explore in a scene have their lines under "<step>.<thing>".
+    for (const s of q.steps) if (s.type === "scene") for (const t of s.explore ?? []) {
+      const key = `${s.id}.${t.id}`;
+      stepIds.add(key);
+      linesNeeded++;
+      const l = eq.lines[key];
+      if (l?.text) { linesDone++; scriptCheck(`${file}#${key}`, l.text); }
+    }
     for (const k of Object.keys(eq.lines)) if (!stepIds.has(k)) err(file, `line for unknown step ${k}`);
     for (const s of q.steps) {
       const needs = (s.type === "line" && !s.pattern) || s.type === "say" || s.type === "use";

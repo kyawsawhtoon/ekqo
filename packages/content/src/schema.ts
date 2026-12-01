@@ -110,7 +110,17 @@ function speakingStep<T extends "say" | "use">(t: T) {
 }
 
 export const Step = z.discriminatedUnion("type", [
-  z.object({ ...stepBase, type: z.literal("scene"), effects: z.record(z.unknown()).optional() }).strict(),
+  z.object({
+    ...stepBase, type: z.literal("scene"), effects: z.record(z.unknown()).optional(),
+    /** Things the child can walk up to and look at in this place, each with a short line the
+     *  child says (edition lines keyed "<step>.<thing>"). The game places them on its map by id. */
+    explore: z.array(z.object({
+      id, concept: conceptId.optional(), meaning: z.string(),
+      goal: z.boolean().optional(),               // looking at it ends the scene (after the event)
+    }).strict()).optional(),
+    /** How many things the child looks at before the scene's event happens (the light falls). */
+    event_after: z.number().int().min(0).optional(),
+  }).strict(),
   z.object({
     ...stepBase, type: z.literal("line"), speaker,
     concepts: z.array(conceptId).optional(), pattern: patternId.optional(),

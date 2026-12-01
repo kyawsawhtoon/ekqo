@@ -63,10 +63,9 @@ namespace Ekqo.Game
         private Func<IEnumerator> _hearAgain;
 
         // Places in Grandma's garden (map pixels, from Garden.txt).
-        private Vector2 _ekqoHidden, _ekqoOut, _childStart, _childStop, _focus;
+        private Vector2 _ekqoHidden, _ekqoOut, _childStart, _focus;
         private readonly HashSet<Vector2Int> _bushTiles = new HashSet<Vector2Int>();
         private const float WalkSpeed = 84;   // map pixels a second (two and a half tiles)
-        private const int WordsBeforeTheLight = 3;   // things to find in the garden before the light falls
         private Coroutine _hintRoutine;
 
         // ---------- start ----------
@@ -254,10 +253,23 @@ namespace Ekqo.Game
         private IEnumerator Scene(Step step)
         {
             ClearUI();
-            // First the child explores Grandma's garden and learns what things are called, then the
-            // light falls into the bush and the child goes to look.
-            yield return Explore();
-            ClearUI();
+            if (step.Explore != null && step.Explore.Count > 0)
+            {
+                // The child walks around Grandma's garden and looks at things; the light falls
+                // partway through, and the scene ends when the child looks into the bush.
+                yield return Explore(step);
+                ClearUI();
+                yield return PanCamera(_focus);
+                yield return new WaitForSeconds(0.4f);
+                yield break;
+            }
+            yield return LightFalls(step);
+            yield return WaitNext();
+        }
+
+        /// <summary>The light falls into the bush: the camera looks at it, then comes back to the child.</summary>
+        private IEnumerator LightFalls(Step step)
+        {
             yield return PanCamera(_focus);
             var caption = Text(LineText.CleanMeaning(step.Meaning), "caption");
             _ui.Add(caption);
@@ -275,99 +287,204 @@ namespace Ekqo.Game
             }
             _fall.Progress = -1;
             yield return English(caption.text);
-            // The child runs over to the bush to see.
-            yield return WalkTo(new HashSet<Vector2Int> { TileOf(_childStop) }, true);
-            _child.FaceLeft(false);
-            _child.SetSprite("child_side");
-            yield return PanCamera(_focus);
-            yield return WaitNext();
+            yield return new WaitForSeconds(0.6f);
+            caption.RemoveFromHierarchy();
         }
 
         // ---------- exploring Grandma's garden ----------
+        // Kyaw's playtest (1 Dec): the player walks with W A S D (or taps the ground on a tablet)
+        // and clicks things to look at them. Nothing walks the child anywhere by itself.
 
-        /// <summary>Said and shown when the garden opens up (tools/pipeline records it too).</summary>
+        /// <summary>Said and shown while exploring (tools/pipeline records them too).</summary>
         public const string ExploreTitle = "Explore Grandma's garden!";
-        public const string ExploreHelp = "Tap a sparkle to hear what it is called.";
+        public const string ExploreKeys = "Walk with W A S D. Click a sparkle to look at it.";
+        public const string ExploreTouch = "Tap to walk. Tap a sparkle to look at it.";
+        public const string WalkCloser = "Walk closer to look at it.";
+        public const string GoToBush = "Something fell into the bush! Go and look.";
 
         private Vector2Int? _tapped;
+        private bool _tappedByTouch;
 
-        /// <summary>
-        /// The child walks where the player taps. Things with a sparkle say their word when the
-        /// child reaches them. After a few of them, the story goes on.
-        /// </summary>
-        private IEnumerator Explore()
+        /// <summary>True on a device with a keyboard and no touch screen (a computer).</summary>
+        private static bool UsesKeys => UnityEngine.InputSystem.Keyboard.current != null && UnityEngine.InputSystem.Touchscreen.current == null;
+
+        /// <summary>The way the W A S D (or arrow) keys point, or zero.</summary>
+        private static Vector2Int KeyDirection()
+        {
+            var k = UnityEngine.InputSystem.Keyboard.current;
+            if (k == null) return Vector2Int.zero;
+            if (k.wKey.isPressed || k.upArrowKey.isPressed) return new Vector2Int(0, -1);     // rows go down
+            if (k.sKey.isPressed || k.downArrowKey.isPressed) return new Vector2Int(0, 1);
+            if (k.aKey.isPressed || k.leftArrowKey.isPressed) return Vector2Int.left;
+            if (k.dKey.isPressed || k.rightArrowKey.isPressed) return Vector2Int.right;
+            return Vector2Int.zero;
+        }
+
+        private IEnumerator Explore(Step step)
         {
             var map = _world.Map;
-            var sparkles = new Dictionary<Vector2Int, PixelSprite>();
-            var concepts = new Dictionary<Vector2Int, string>();
-            foreach (var (concept, tile) in map.Words)
+            var things = new Dictionary<string, Vector2Int>();
+            foreach (var (id, tile) in map.Things) things[id] = tile;
+            var list = step.Explore.Where(t => things.ContainsKey(t.Id)).ToList();
+            var goal = list.FirstOrDefault(t => t.Goal);
+            var sparkles = new Dictionary<string, PixelSprite>();
+            void Sparkle(ExploreThing t)
             {
-                if (_text.Word(concept).Length == 0) continue;
-                concepts[tile] = concept;
+                var tile = things[t.Id];
                 var spark = new PixelSprite("sparkle");
-                spark.Pos = new Vector2(tile.x * PixelArt.Tile + 10, tile.y * PixelArt.Tile - 12);
+                spark.Pos = t == goal
+                    ? new Vector2(tile.x * PixelArt.Tile + 22, tile.y * PixelArt.Tile - 14)   // over the middle of the big bush
+                    : new Vector2(tile.x * PixelArt.Tile + 10, tile.y * PixelArt.Tile - 12);
                 _world.Place(spark);
-                sparkles[tile] = spark;
+                sparkles[t.Id] = spark;
             }
-            var needed = Mathf.Min(WordsBeforeTheLight, concepts.Count);
-            var found = new HashSet<Vector2Int>();
+            foreach (var t in list) if (t != goal) Sparkle(t);
+            var eventAfter = Mathf.Min(step.EventAfter ?? 3, list.Count(t => t != goal));
+            var seen = new HashSet<string>();
+            var eventDone = false;
 
-            SetInstruction(ExploreTitle, ExploreHelp);
+            var help = UsesKeys ? ExploreKeys : ExploreTouch;
+            var instruction = SetInstruction(ExploreTitle, help);
             var taps = new VisualElement { pickingMode = PickingMode.Position };
             taps.AddToClassList("layer");
-            taps.RegisterCallback<PointerDownEvent>(e => _tapped = TileAtScreen(e.position));
+            taps.RegisterCallback<PointerDownEvent>(e =>
+            {
+                _tapped = TileAtScreen(e.position);
+                _tappedByTouch = e.pointerType == PointerType.touch || !UsesKeys;
+            });
             _ui.Insert(0, taps);
             _tapped = null;
             yield return English(ExploreTitle);
-            yield return English(ExploreHelp);
+            yield return English(help);
 
-            while (found.Count < needed)
+            while (true)
             {
                 foreach (var kv in sparkles)
-                    kv.Value.Nudge = new Vector2(0, Mathf.Round(Mathf.Sin(_time * 4 + kv.Key.x) * 2));
+                    kv.Value.Nudge = new Vector2(0, Mathf.Round(Mathf.Sin(_time * 4 + kv.Key.Length) * 2));
+
+                // The light falls after the first few things.
+                if (!eventDone && seen.Count >= eventAfter)
+                {
+                    eventDone = true;
+                    yield return new WaitForSeconds(0.6f);
+                    _bubble.AddToClassList("hidden");
+                    ShowHear(false);
+                    instruction.RemoveFromHierarchy();
+                    yield return LightFalls(step);
+                    yield return PanCamera(ChildCentre());
+                    if (goal != null) Sparkle(goal);
+                    instruction = SetInstruction(GoToBush, null);
+                    _tapped = null;
+                    yield return English(GoToBush);
+                    if (goal == null) yield break;
+                }
+
+                // Walking with the keys, one tile at a time while a key is held.
+                var dir = KeyDirection();
+                if (dir != Vector2Int.zero)
+                {
+                    var next = TileOf(_child.Pos) + dir;
+                    if (CanWalk(next)) yield return WalkTo(new HashSet<Vector2Int> { next }, true);
+                    else { Face(dir); yield return null; }
+                    continue;
+                }
+
                 if (_tapped == null) { yield return null; continue; }
                 var tap = _tapped.Value;
+                var touch = _tappedByTouch;
                 _tapped = null;
 
-                // A tap on a thing (or just above it, on its sparkle) walks next to it.
-                var thing = concepts.Keys.Select(k => (Vector2Int?)k).FirstOrDefault(k => k == tap || k == tap + new Vector2Int(0, 1));
-                if (thing != null)
+                var thing = list.FirstOrDefault(t => (t != goal || eventDone) && IsOn(tap, t, things[t.Id]));
+                if (thing == null)
                 {
-                    var goal = new HashSet<Vector2Int>(Neighbours(thing.Value).Where(CanWalk));
-                    if (goal.Count == 0) continue;
+                    // On a tablet, tapping the ground walks there.
+                    if (touch && CanWalk(tap)) yield return WalkTo(new HashSet<Vector2Int> { tap }, false);
+                    continue;
+                }
+                var tiles = Footprint(thing, things[thing.Id]);
+                if (!Near(tiles))
+                {
+                    if (!touch) { yield return Note(WalkCloser); continue; }
+                    // On a tablet there are no keys: walk up to it.
                     var arrived = new bool[1];
-                    yield return WalkTo(goal, false, arrived);
-                    if (!arrived[0]) continue;   // the player tapped somewhere else on the way
-                    Face(thing.Value - TileOf(_child.Pos));
-                    var c = concepts[thing.Value];
-                    if (found.Add(thing.Value) && sparkles.TryGetValue(thing.Value, out var sp))
-                    {
-                        _world.Unplace(sp);
-                        sparkles.Remove(thing.Value);
-                    }
-                    yield return SayWord(c);
+                    yield return WalkTo(NearTiles(tiles), false, arrived);
+                    if (!arrived[0]) continue;
                 }
-                else if (CanWalk(tap))
-                {
-                    yield return WalkTo(new HashSet<Vector2Int> { tap }, false);
-                }
+                FaceTowards(tiles);
+                if (sparkles.TryGetValue(thing.Id, out var sp)) { _world.Unplace(sp); sparkles.Remove(thing.Id); }
+                yield return LookAt(step, thing);
+                if (thing == goal) break;
+                seen.Add(thing.Id);
             }
             foreach (var sp in sparkles.Values) _world.Unplace(sp);
             _tapped = null;
-            yield return new WaitForSeconds(0.8f);
+            yield return new WaitForSeconds(0.5f);
         }
 
-        /// <summary>The word for a thing in the garden, in the dialogue box, said in Burmese and then in English.</summary>
-        private IEnumerator SayWord(string concept)
+        /// <summary>The child says something about a thing: in the dialogue box, in Burmese, then in English.</summary>
+        private IEnumerator LookAt(Step step, ExploreThing thing)
         {
-            var word = _text.Word(concept);
-            ShowBubbleAs("", word, _text.Gloss(concept));
-            _hearAgain = () => Speak("ekqo", $"word/{concept}", word);
+            var line = _text.EditionLine(_quest.Id, $"{step.Id}.{thing.Id}");
+            var text = line?.Text ?? (thing.Concept != null ? _text.Word(thing.Concept) : "");
+            var support = line?.Support ?? thing.Meaning;
+            ShowBubbleAs(_text.PlayerName, text, support);
+            _hearAgain = () => Speak("child", null, text);
             ShowHear(true);
             Burst(_child);
-            yield return Speak("ekqo", $"word/{concept}", word);
-            yield return English(_text.Gloss(concept));
+            yield return Speak("child", null, text);
+            yield return English(support);
         }
+
+        /// <summary>A short note under the instruction for a moment.</summary>
+        private IEnumerator Note(string text)
+        {
+            var note = Text(text, "note");
+            note.pickingMode = PickingMode.Ignore;
+            _ui.Add(note);
+            yield return English(text);
+            yield return new WaitForSeconds(0.8f);
+            note.RemoveFromHierarchy();
+        }
+
+        /// <summary>The tiles a thing covers: the big bush covers two by two.</summary>
+        private List<Vector2Int> Footprint(ExploreThing thing, Vector2Int tile) =>
+            thing.Goal ? _bushTiles.ToList() : new List<Vector2Int> { tile };
+
+        /// <summary>Whether a tapped tile is on the thing, or just above it where its sparkle is.</summary>
+        private bool IsOn(Vector2Int tap, ExploreThing thing, Vector2Int tile) =>
+            Footprint(thing, tile).Any(t => t == tap || t == tap + new Vector2Int(0, 1));
+
+        /// <summary>Close enough to look: within two tiles (windows are behind a low wall).</summary>
+        private bool Near(List<Vector2Int> tiles)
+        {
+            var c = TileOf(_child.Pos);
+            return tiles.Any(t => Mathf.Abs(t.x - c.x) <= 2 && Mathf.Abs(t.y - c.y) <= 2 && (Mathf.Abs(t.x - c.x) + Mathf.Abs(t.y - c.y)) <= 2);
+        }
+
+        private HashSet<Vector2Int> NearTiles(List<Vector2Int> tiles)
+        {
+            var set = new HashSet<Vector2Int>();
+            foreach (var t in tiles)
+                for (var dx = -2; dx <= 2; dx++)
+                    for (var dy = -2; dy <= 2; dy++)
+                    {
+                        var n = t + new Vector2Int(dx, dy);
+                        if (Mathf.Abs(dx) + Mathf.Abs(dy) <= 2 && CanWalk(n)) set.Add(n);
+                    }
+            return set;
+        }
+
+        /// <summary>Turns the child towards the nearest tile of a thing.</summary>
+        private void FaceTowards(List<Vector2Int> tiles)
+        {
+            var c = TileOf(_child.Pos);
+            var t = tiles.OrderBy(x => (x - c).sqrMagnitude).First();
+            var d = t - c;
+            if (d == Vector2Int.zero) return;
+            Face(Mathf.Abs(d.x) >= Mathf.Abs(d.y) ? new Vector2Int(Math.Sign(d.x), 0) : new Vector2Int(0, Math.Sign(d.y)));
+        }
+
+        private Vector2 ChildCentre() => _child.Pos + new Vector2(PixelArt.Tile / 2f, PixelArt.Tile / 2f);
 
         private Vector2Int TileOf(Vector2 mapPos) =>
             new Vector2Int(Mathf.RoundToInt(mapPos.x / PixelArt.Tile), Mathf.RoundToInt(mapPos.y / PixelArt.Tile));
@@ -427,7 +544,7 @@ namespace Ekqo.Game
             var steps = 0f;
             foreach (var tile in path)
             {
-                if (!story && _tapped != null) yield break;
+                if (!story && (_tapped != null || KeyDirection() != Vector2Int.zero)) yield break;
                 var to = new Vector2(tile.x * PixelArt.Tile, tile.y * PixelArt.Tile);
                 var dir = tile - TileOf(_child.Pos);
                 var (still, step) = Face(dir);
@@ -790,7 +907,6 @@ namespace Ekqo.Game
             _ekqoHidden = bushAt + new Vector2(6, 8);     // only his tuft shows over the bush
             _ekqoOut = bushAt + new Vector2(6, -40);      // floating above the bush
             _childStart = map.Mark("door") + new Vector2(0, PixelArt.Tile);
-            _childStop = map.Mark("player_stop");
             // The big bush covers two tiles across and two down; the child walks around it.
             var bushTile = map.MarkTile("ekqo_bush");
             for (var dx = 0; dx < 2; dx++)
@@ -960,13 +1076,14 @@ namespace Ekqo.Game
         }
 
         /// <summary>What to do now, for the child, plus an English hint for the grown-up.</summary>
-        private void SetInstruction(string forChild, string hint)
+        private VisualElement SetInstruction(string forChild, string hint)
         {
             var box = new VisualElement { pickingMode = PickingMode.Ignore };
             box.AddToClassList("instruction");
             box.Add(Text(forChild, "instruction__main"));
             if (!string.IsNullOrEmpty(hint)) box.Add(Text(hint, "instruction__hint", "hint"));
             _ui.Add(box);
+            return box;
         }
 
         private IEnumerator PanelCard(IconView.Kind icon, string title, string text, string note)
