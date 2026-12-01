@@ -350,7 +350,7 @@ namespace Ekqo.Game
             taps.RegisterCallback<PointerDownEvent>(e =>
             {
                 _tapped = TileAtScreen(e.position);
-                _tappedByTouch = e.pointerType == PointerType.touch || !UsesKeys;
+                _tappedByTouch = e.pointerType == UnityEngine.UIElements.PointerType.touch || !UsesKeys;
             });
             _ui.Insert(0, taps);
             _tapped = null;
