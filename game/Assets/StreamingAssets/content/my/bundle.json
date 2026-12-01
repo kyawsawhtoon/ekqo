@@ -1,6 +1,6 @@
 {
  "schema": "ekqo.bundle/1",
- "version": "e05b90984a80",
+ "version": "da0fa07a3caf",
  "core": {
   "world": {
    "schema": "ekqo.world/1",
@@ -4617,6 +4617,10 @@
       "tap": [
        "ကြောက်တယ်",
        "မကြောက်ဘူး"
+      ],
+      "tap_support": [
+       "I'm scared",
+       "I'm not scared"
       ],
       "status": "draft",
       "note": "Kyaw (21 Nov): the answers are ကြောက်တယ် / မကြောက်ဘူး, so those are the tap choices. ဟုတ်ကဲ့ / မဟုတ်ဘူး are still accepted when spoken."

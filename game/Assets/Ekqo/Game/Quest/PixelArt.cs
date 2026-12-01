@@ -160,7 +160,22 @@ namespace Ekqo.Game
         public int PixelWidth => Columns * PixelArt.Tile;
         public int PixelHeight => Rows * PixelArt.Tile;
         public Texture2D Texture;
+        /// <summary>Things the child can tap to hear their word, from "@word concept column row" lines.</summary>
+        public readonly List<(string Concept, Vector2Int Tile)> Words = new List<(string, Vector2Int)>();
         private readonly Dictionary<string, Vector2Int> _marks = new Dictionary<string, Vector2Int>();
+        private string[,] _tiles = new string[0, 0];
+
+        /// <summary>Sprites the child can walk on; everything else (walls, trees, fence) blocks.</summary>
+        private static readonly HashSet<string> Walkable = new HashSet<string> { "grass", "grass2", "flowers", "path", "stone" };
+
+        /// <summary>The sprite name of a tile, or null outside the map.</summary>
+        public string TileAt(Vector2Int t) =>
+            t.x >= 0 && t.y >= 0 && t.x < Columns && t.y < Rows ? _tiles[t.x, t.y] : null;
+
+        public bool CanWalk(Vector2Int t) { var n = TileAt(t); return n != null && Walkable.Contains(n); }
+
+        /// <summary>A named place as a tile.</summary>
+        public Vector2Int MarkTile(string name) => _marks.TryGetValue(name, out var m) ? m : Vector2Int.zero;
 
         /// <summary>A named place from an "@name column row" line, as the tile's top-left in map pixels.</summary>
         public Vector2 Mark(string name) =>
@@ -193,11 +208,17 @@ namespace Ekqo.Game
                     var p = line.Substring(1).Split(new[] { ' ' }, System.StringSplitOptions.RemoveEmptyEntries);
                     if (p.Length == 3 && int.TryParse(p[1], out var cx) && int.TryParse(p[2], out var cy))
                         map._marks[p[0]] = new Vector2Int(cx, cy);
+                    else if (p.Length == 4 && p[0] == "word" && int.TryParse(p[2], out var wx) && int.TryParse(p[3], out var wy))
+                        map.Words.Add((p[1], new Vector2Int(wx, wy)));
                 }
                 else lines.Add(line);
             }
             map.Rows = lines.Count;
             foreach (var l in lines) map.Columns = Mathf.Max(map.Columns, l.Length);
+            map._tiles = new string[map.Columns, map.Rows];
+            for (var r = 0; r < lines.Count; r++)
+                for (var c = 0; c < map.Columns; c++)
+                    map._tiles[c, r] = c < lines[r].Length && legend.TryGetValue(lines[r][c], out var n) ? n : "grass";
             var w = map.PixelWidth;
             var h = map.PixelHeight;
             var pixels = new Color32[w * h];
@@ -258,6 +279,13 @@ namespace Ekqo.Game
             Add(sprite);
             PlaceAt(sprite);
             return sprite;
+        }
+
+        /// <summary>Takes a sprite out of the world.</summary>
+        public void Unplace(PixelSprite sprite)
+        {
+            _sprites.Remove(sprite);
+            sprite.RemoveFromHierarchy();
         }
 
         /// <summary>Converts a point in map pixels to a point in this element.</summary>

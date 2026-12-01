@@ -176,6 +176,7 @@ for (const ed of existsSync(editionsDir) ? readdirSync(editionsDir) : []) {
       if (ok) linesDone++;
       [l?.text, l?.prompt, ...(l?.accept ?? []), ...(l?.tap ?? []), ...(l?.variants ?? []).map((v) => v.text)].forEach((t) => t && scriptCheck(`${file}#${s.id}`, t));
       for (const t of l?.tap ?? []) if (!l?.accept?.includes(t)) err(`${file}#${s.id}`, `tap answer ${t} is not in accept`);
+      if (l?.tap_support && l.tap_support.length !== (l.tap ?? []).length) err(`${file}#${s.id}`, `tap_support needs one meaning for each tap answer`);
     }
   }
   // patterns used by core but not templated in this edition

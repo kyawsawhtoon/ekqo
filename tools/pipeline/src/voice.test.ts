@@ -2,7 +2,7 @@
 // spoken lines are all collected from the real bundle.
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
-import { collectClips, hashText, voiceKey } from "./voice.js";
+import { collectClips, collectEnglish, hashText, voiceKey } from "./voice.js";
 
 // FNV-1a 32-bit over UTF-16 code units of the trimmed text, as in C#.
 assert.equal(hashText(""), "811c9dc5");
@@ -20,5 +20,12 @@ if (existsSync(bundlePath)) {
     assert.ok(texts.has(t), `missing clip for ${t}`);
   assert.ok(![...texts].some((t) => t.includes("{")), "no unfilled slots");
   console.log(`voice: ${clips.length} clips collected from the my bundle`);
+  const english = collectEnglish(JSON.parse(readFileSync(bundlePath, "utf8")));
+  const en = new Set(english.map((c) => c.text));
+  for (const t of ["yes", "no", "flower", "tree", "house", "I'm not scared", "My name is ...", "My name is Ekqo",
+    "Are you a star too?", "Hello...", "First night of the visit. A light falls into Grandma's garden.", "Your turn! Answer Ekqo."])
+    assert.ok(en.has(t), `missing English clip for ${t}`);
+  assert.ok(english.every((c) => c.key.startsWith("en/")), "English clips use the en voice");
+  console.log(`voice: ${english.length} English clips`);
 }
 console.log("voice tests passed");

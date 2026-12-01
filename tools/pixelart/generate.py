@@ -723,6 +723,27 @@ def icon_hint():
     return a
 
 
+def sparkle():
+    """The twinkle over things in the garden the child can tap to hear their word."""
+    rows = [
+        "......k......",
+        ".....kyk.....",
+        ".....kyk.....",
+        "....kyYyk....",
+        ".kkkyYFYykkk.",
+        "kyyyYFFFYyyyk",
+        ".kkkyYFYykkk.",
+        "....kyYyk....",
+        ".....kyk.....",
+        ".....kyk.....",
+        "......k......",
+    ]
+    a = Art(13, 11)
+    a.px = [list(r) for r in rows]
+    return a
+
+
+sprite("sparkle", sparkle())
 sprite("icon_hint", icon_hint())
 sprite("pic_hello", pic_hello())
 sprite("pic_yes", pic_yes())

@@ -18,6 +18,7 @@ lines:
     support: "Are you scared?"
     accept: [ကြောက်တယ်, မကြောက်ဘူး, ဟုတ်ကဲ့, မဟုတ်ဘူး]
     tap: [ကြောက်တယ်, မကြောက်ဘူး]
+    tap_support: ["I'm scared", "I'm not scared"]
     status: draft
     note: "Kyaw (21 Nov): the answers are ကြောက်တယ် / မကြောက်ဘူး, so those are the tap choices. ဟုတ်ကဲ့ / မဟုတ်ဘူး are still accepted when spoken."
   fell_from_sky:  { text: "ကောင်းကင်ပေါ်က ကျလာတာ... ကြယ်တွေဆီက...", support: "I fell from the sky... from the stars...", status: draft }

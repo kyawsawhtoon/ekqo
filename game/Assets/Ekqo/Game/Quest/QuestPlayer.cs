@@ -63,8 +63,11 @@ namespace Ekqo.Game
         private Func<IEnumerator> _hearAgain;
 
         // Places in Grandma's garden (map pixels, from Garden.txt).
-        private Vector2 _ekqoHidden, _ekqoOut, _childStart, _childCorner, _childStop, _focus;
+        private Vector2 _ekqoHidden, _ekqoOut, _childStart, _childStop, _focus;
+        private readonly HashSet<Vector2Int> _bushTiles = new HashSet<Vector2Int>();
         private const float WalkSpeed = 84;   // map pixels a second (two and a half tiles)
+        private const int WordsBeforeTheLight = 3;   // things to find in the garden before the light falls
+        private Coroutine _hintRoutine;
 
         // ---------- start ----------
 
@@ -186,7 +189,7 @@ namespace Ekqo.Game
             switch (e)
             {
                 case PresentEvent p: yield return Present(p.Step); break;
-                case TeachEvent t: yield return Teach(t); break;
+                case TeachEvent t: Teach(t); break;
                 case AskEvent a: yield return Ask(a); break;
                 case FeedbackEvent f: yield return Feedback(f); break;
                 case ReviewEvent r: yield return Review(r); break;
@@ -251,10 +254,14 @@ namespace Ekqo.Game
         private IEnumerator Scene(Step step)
         {
             ClearUI();
-            if (_child.Pos != _childStop) yield return WalkToBush();
+            // First the child explores Grandma's garden and learns what things are called, then the
+            // light falls into the bush and the child goes to look.
+            yield return Explore();
+            ClearUI();
+            yield return PanCamera(_focus);
             var caption = Text(LineText.CleanMeaning(step.Meaning), "caption");
             _ui.Add(caption);
-            yield return new WaitForSeconds(0.8f);
+            yield return new WaitForSeconds(0.6f);
             yield return null;
             var rb = _root.worldBound;
             var target = _bush.worldBound.center;
@@ -268,79 +275,203 @@ namespace Ekqo.Game
             }
             _fall.Progress = -1;
             yield return English(caption.text);
+            // The child runs over to the bush to see.
+            yield return WalkTo(new HashSet<Vector2Int> { TileOf(_childStop) }, true);
+            _child.FaceLeft(false);
+            _child.SetSprite("child_side");
+            yield return PanCamera(_focus);
             yield return WaitNext();
         }
 
-        /// <summary>The child walks out of Grandma's door, down the path to the bush, and the camera follows.</summary>
-        private IEnumerator WalkToBush()
+        // ---------- exploring Grandma's garden ----------
+
+        /// <summary>Said and shown when the garden opens up (tools/pipeline records it too).</summary>
+        public const string ExploreTitle = "Explore Grandma's garden!";
+        public const string ExploreHelp = "Tap a sparkle to hear what it is called.";
+
+        private Vector2Int? _tapped;
+
+        /// <summary>
+        /// The child walks where the player taps. Things with a sparkle say their word when the
+        /// child reaches them. After a few of them, the story goes on.
+        /// </summary>
+        private IEnumerator Explore()
         {
-            _child.Pos = _childStart;
-            yield return Walk(_childCorner, "child_down", "child_down_step", false);
-            yield return Walk(_childStop, "child_side", "child_side_step", false);
-            _child.SetSprite("child_side");
-            var from = _world.CameraFocus;
-            for (var t = 0f; t < 1; t += Time.deltaTime * 1.5f)
+            var map = _world.Map;
+            var sparkles = new Dictionary<Vector2Int, PixelSprite>();
+            var concepts = new Dictionary<Vector2Int, string>();
+            foreach (var (concept, tile) in map.Words)
             {
-                _world.CameraFocus = Vector2.Lerp(from, _focus, Mathf.SmoothStep(0, 1, t));
-                yield return null;
+                if (_text.Word(concept).Length == 0) continue;
+                concepts[tile] = concept;
+                var spark = new PixelSprite("sparkle");
+                spark.Pos = new Vector2(tile.x * PixelArt.Tile + 10, tile.y * PixelArt.Tile - 12);
+                _world.Place(spark);
+                sparkles[tile] = spark;
             }
-            _world.CameraFocus = _focus;
+            var needed = Mathf.Min(WordsBeforeTheLight, concepts.Count);
+            var found = new HashSet<Vector2Int>();
+
+            SetInstruction(ExploreTitle, ExploreHelp);
+            var taps = new VisualElement { pickingMode = PickingMode.Position };
+            taps.AddToClassList("layer");
+            taps.RegisterCallback<PointerDownEvent>(e => _tapped = TileAtScreen(e.position));
+            _ui.Insert(0, taps);
+            _tapped = null;
+            yield return English(ExploreTitle);
+            yield return English(ExploreHelp);
+
+            while (found.Count < needed)
+            {
+                foreach (var kv in sparkles)
+                    kv.Value.Nudge = new Vector2(0, Mathf.Round(Mathf.Sin(_time * 4 + kv.Key.x) * 2));
+                if (_tapped == null) { yield return null; continue; }
+                var tap = _tapped.Value;
+                _tapped = null;
+
+                // A tap on a thing (or just above it, on its sparkle) walks next to it.
+                var thing = concepts.Keys.Select(k => (Vector2Int?)k).FirstOrDefault(k => k == tap || k == tap + new Vector2Int(0, 1));
+                if (thing != null)
+                {
+                    var goal = new HashSet<Vector2Int>(Neighbours(thing.Value).Where(CanWalk));
+                    if (goal.Count == 0) continue;
+                    var arrived = new bool[1];
+                    yield return WalkTo(goal, false, arrived);
+                    if (!arrived[0]) continue;   // the player tapped somewhere else on the way
+                    Face(thing.Value - TileOf(_child.Pos));
+                    var c = concepts[thing.Value];
+                    if (found.Add(thing.Value) && sparkles.TryGetValue(thing.Value, out var sp))
+                    {
+                        _world.Unplace(sp);
+                        sparkles.Remove(thing.Value);
+                    }
+                    yield return SayWord(c);
+                }
+                else if (CanWalk(tap))
+                {
+                    yield return WalkTo(new HashSet<Vector2Int> { tap }, false);
+                }
+            }
+            foreach (var sp in sparkles.Values) _world.Unplace(sp);
+            _tapped = null;
+            yield return new WaitForSeconds(0.8f);
         }
 
-        private IEnumerator Walk(Vector2 to, string still, string step, bool left)
+        /// <summary>The word for a thing in the garden, in the dialogue box, said in Burmese and then in English.</summary>
+        private IEnumerator SayWord(string concept)
         {
-            _child.FaceLeft(left);
+            var word = _text.Word(concept);
+            ShowBubbleAs("", word, _text.Gloss(concept));
+            _hearAgain = () => Speak("ekqo", $"word/{concept}", word);
+            ShowHear(true);
+            Burst(_child);
+            yield return Speak("ekqo", $"word/{concept}", word);
+            yield return English(_text.Gloss(concept));
+        }
+
+        private Vector2Int TileOf(Vector2 mapPos) =>
+            new Vector2Int(Mathf.RoundToInt(mapPos.x / PixelArt.Tile), Mathf.RoundToInt(mapPos.y / PixelArt.Tile));
+
+        private Vector2Int? TileAtScreen(Vector2 panelPos)
+        {
+            if (_world.Scale <= 0) return null;
+            var local = panelPos - (Vector2)_world.worldBound.position;
+            var m = (local - _world.Offset) / _world.Scale;
+            return new Vector2Int(Mathf.FloorToInt(m.x / PixelArt.Tile), Mathf.FloorToInt(m.y / PixelArt.Tile));
+        }
+
+        private bool CanWalk(Vector2Int t) => _world.Map.CanWalk(t) && !_bushTiles.Contains(t);
+
+        private static IEnumerable<Vector2Int> Neighbours(Vector2Int t)
+        {
+            yield return t + new Vector2Int(0, 1);   // below first (rows go down), so the child stands in front of things
+            yield return t + Vector2Int.left;
+            yield return t + Vector2Int.right;
+            yield return t + Vector2Int.down;
+        }
+
+        /// <summary>The shortest walk on the tiles from one tile to the nearest goal, without the start.</summary>
+        private List<Vector2Int> PathTo(Vector2Int from, HashSet<Vector2Int> goals)
+        {
+            var came = new Dictionary<Vector2Int, Vector2Int> { [from] = from };
+            var queue = new Queue<Vector2Int>();
+            queue.Enqueue(from);
+            while (queue.Count > 0)
+            {
+                var t = queue.Dequeue();
+                if (goals.Contains(t))
+                {
+                    var path = new List<Vector2Int>();
+                    for (var p = t; p != from; p = came[p]) path.Add(p);
+                    path.Reverse();
+                    return path;
+                }
+                foreach (var n in Neighbours(t))
+                {
+                    if (came.ContainsKey(n) || !CanWalk(n)) continue;
+                    came[n] = t;
+                    queue.Enqueue(n);
+                }
+            }
+            return null;
+        }
+
+        /// <summary>
+        /// Walks the child tile by tile to the nearest goal, with the camera following. While
+        /// exploring, a new tap stops the walk at the next tile (arrived[0] stays false).
+        /// </summary>
+        private IEnumerator WalkTo(HashSet<Vector2Int> goals, bool story, bool[] arrived = null)
+        {
+            var path = PathTo(TileOf(_child.Pos), goals);
+            if (path == null) yield break;
             var steps = 0f;
-            while (_child.Pos != to)
+            foreach (var tile in path)
             {
-                _child.Pos = Vector2.MoveTowards(_child.Pos, to, WalkSpeed * Time.deltaTime);
-                steps += Time.deltaTime;
-                _child.SetSprite(Mathf.FloorToInt(steps / 0.18f) % 2 == 0 ? still : step);
-                _world.CameraFocus = _child.Pos + new Vector2(PixelArt.Tile / 2f, PixelArt.Tile / 2f);
+                if (!story && _tapped != null) yield break;
+                var to = new Vector2(tile.x * PixelArt.Tile, tile.y * PixelArt.Tile);
+                var dir = tile - TileOf(_child.Pos);
+                var (still, step) = Face(dir);
+                while (_child.Pos != to)
+                {
+                    _child.Pos = Vector2.MoveTowards(_child.Pos, to, WalkSpeed * Time.deltaTime);
+                    steps += Time.deltaTime;
+                    _child.SetSprite(Mathf.FloorToInt(steps / 0.18f) % 2 == 0 ? still : step);
+                    _world.CameraFocus = _child.Pos + new Vector2(PixelArt.Tile / 2f, PixelArt.Tile / 2f);
+                    yield return null;
+                }
+                _child.SetSprite(still);
+            }
+            if (arrived != null) arrived[0] = true;
+        }
+
+        /// <summary>Turns the child to look one way and returns the still and step sprites for it.</summary>
+        private (string still, string step) Face(Vector2Int dir)
+        {
+            string still, step;
+            if (dir.x != 0) { still = "child_side"; step = "child_side_step"; _child.FaceLeft(dir.x < 0); }
+            else if (dir.y < 0) { still = "child_up"; step = "child_up_step"; _child.FaceLeft(false); }
+            else { still = "child_down"; step = "child_down_step"; _child.FaceLeft(false); }
+            _child.SetSprite(still);
+            return (still, step);
+        }
+
+        private IEnumerator PanCamera(Vector2 to)
+        {
+            var from = _world.CameraFocus;
+            for (var t = 0f; t < 1; t += Time.deltaTime * 1.2f)
+            {
+                _world.CameraFocus = Vector2.Lerp(from, to, Mathf.SmoothStep(0, 1, t));
                 yield return null;
             }
-            _child.SetSprite(still);
+            _world.CameraFocus = to;
         }
 
-        // ---------- teaching: Ekqo shows each new word once ----------
-        // No drills: the child hears each word with its picture, then the story goes on and the
-        // words are used in the conversation, with the hint button when the child needs help.
+        // ---------- teaching ----------
+        // No word screens (Kyaw's playtest, 1 Dec): they stopped the story. New words are met in
+        // the conversation itself, and the hint on each question shows how to say every answer.
 
-        private IEnumerator Teach(TeachEvent e)
-        {
-            var outcomes = e.Concepts.ToDictionary(c => c, c => new WordOutcome { Concept = c, Heard = true });
-
-            foreach (var c in e.Concepts)
-            {
-                ClearUI();
-                var word = _text.Word(c);
-                _ui.Add(WordCard(c, word, _text.Gloss(c)));
-                SetInstruction("A new word from Ekqo", null);
-                yield return Speak("ekqo", $"word/{c}", word);
-                yield return English(_text.Gloss(c));
-                _hearAgain = () => Speak("ekqo", $"word/{c}", word);
-                yield return WaitNext();
-            }
-
-            // Sentence patterns: hear the whole sentence once.
-            foreach (var p in e.Patterns)
-            {
-                ClearUI();
-                var sentence = _text.Pattern(p);
-                var meaning = _text.PatternMeaning(p).Replace("___", _text.PlayerName);
-                _ui.Add(WordCard(PatternPicture(p), sentence, meaning));
-                SetInstruction("A new way to say it", "Use your own name.");
-                yield return Speak("ekqo", null, sentence);
-                _hearAgain = () => Speak("ekqo", null, sentence);
-                yield return WaitNext();
-            }
-
-            ClearUI();
-            _engine.TeachDone(outcomes.Values);
-        }
-
-        private string PatternPicture(string pattern) =>
-            _bundle.Core.Concepts.Patterns.FirstOrDefault(x => x.Id == pattern)?.Slots.Values.Contains("player_name") == true ? "word.name" : null;
+        private void Teach(TeachEvent e) =>
+            _engine.TeachDone(e.Concepts.Select(c => new WordOutcome { Concept = c, Heard = true }).ToList());
 
         /// <summary>Plays a word and waits for the child to tap its picture. A wrong tap replays the word and lights up the right one.</summary>
         private IEnumerator PickPicture(string target, List<string> choices, string instruction, Action<bool> done)
@@ -372,7 +503,7 @@ namespace Ekqo.Game
             {
                 firstTry = false;
                 cards[target].AddToClassList("card--glow");   // hint glow (Q1 ability)
-                return Speak("ekqo", $"word/{target}", word);
+                return HintThen(Speak("ekqo", $"word/{target}", word));
             });
 
             while (true)
@@ -381,6 +512,7 @@ namespace Ekqo.Game
                 while (picked == null) yield return null;
                 var choice = picked;
                 if (choice == target) break;
+                StopHint();
                 firstTry = false;
                 cards[choice].AddToClassList("card--wrong");
                 cards[target].AddToClassList("card--glow");   // hint glow (Q1 ability)
@@ -393,6 +525,12 @@ namespace Ekqo.Game
             yield return new WaitForSeconds(0.9f);
             ShowHear(false);
             done(firstTry);
+        }
+
+        private IEnumerator HintThen(IEnumerator help)
+        {
+            yield return help;
+            _hintRoutine = null;
         }
 
         private IEnumerable<string> Distractors(string notThis, int count) =>
@@ -417,13 +555,14 @@ namespace Ekqo.Game
             }
             // Answer Ekqo in your own words; the cards stand in for speech until the game can
             // listen. The explanation is read out only once per play, so it doesn't repeat.
-            SetInstruction("Your turn! Answer Ekqo.", _askedBefore ? null : "Say your answer, then tap it. Stuck? Tap the light for a hint.");
-            if (!_askedBefore) yield return English("Your turn! Say your answer, then tap it. Stuck? Tap the light for a hint.");
+            SetInstruction(AskTitle, _askedBefore ? null : AskHelp);
+            if (!_askedBefore) { yield return English(AskTitle); yield return English(AskHelp); }
             _askedBefore = true;
 
             var options = Shuffle(_text.Options(_quest.Id, step));
             var sides = ChoiceColumns();
             var cards = new Dictionary<TapOption, VisualElement>();
+            var meanings = new Dictionary<TapOption, Label>();
             TapOption picked = null, answer = null;
             foreach (var o in options)
             {
@@ -439,23 +578,21 @@ namespace Ekqo.Game
                 var text = new MixedText(font, "card__text");
                 text.SetText(o.Text);
                 card.Add(text);
+                // What it means, shown by the hint (and after a wrong tap).
+                var meaning = Text(o.Support, "card__gloss", "hint", "hidden");
+                card.Add(meaning);
+                meanings[o] = meaning;
                 var option = o;
                 card.RegisterCallback<ClickEvent>(_ => picked = option);
                 sides[cards.Count % 2].Add(card);
                 cards[o] = card;
             }
 
-            // Hint (Q1 ability hint_glow): Ekqo glows over the right answer and whispers it.
+            // Hint (Q1 ability hint_glow): Ekqo lights up each answer in turn, says what it
+            // means and how to say it, right and wrong ones alike, so the child can answer
+            // in their own words.
             var hinted = false;
-            var rightOnes = options.Where(o => o.Correct).ToList();
-            ShowHint(() =>
-            {
-                hinted = true;
-                foreach (var r in rightOnes) cards[r].AddToClassList("card--glow");
-                _ekqo.TargetGlow = Mathf.Max(_ekqo.TargetGlow, 0.8f);
-                var first = rightOnes.FirstOrDefault();
-                return first == null ? null : Speak("ekqo", first.Concept != null ? $"word/{first.Concept}" : null, first.Text);
-            });
+            ShowHint(() => { hinted = true; return HowToSay(options, cards, meanings); });
 
             while (true)
             {
@@ -463,20 +600,56 @@ namespace Ekqo.Game
                 while (picked == null) yield return null;
                 answer = picked;
                 if (answer.Correct) break;
-                // A wrong tap gets the same help as the hint, gently.
-                cards[answer].AddToClassList("card--wrong");
+                // A wrong tap shows what it means, and how to say the right answer.
+                StopHint();
                 hinted = true;
-                foreach (var r in rightOnes) cards[r].AddToClassList("card--glow");
-                var right = rightOnes.First();
+                cards[answer].AddToClassList("card--wrong");
+                meanings[answer].RemoveFromClassList("hidden");
+                var right = options.First(o => o.Correct);
+                cards[right].AddToClassList("card--glow");
+                meanings[right].RemoveFromClassList("hidden");
+                yield return English(SpokenSupport(right));
                 yield return Speak(step.Speaker, right.Concept != null ? $"word/{right.Concept}" : null, right.Text);
             }
             ShowHint(null);
+            foreach (var c in cards.Values) c.RemoveFromClassList("card--glow");
 
             cards[answer].AddToClassList("card--right");
             _lastAnswer = answer.Text;
             _lastAnswerConcept = answer.Concept;
             var matched = answer.Concept != null ? new List<string> { answer.Concept } : new List<string>();
             _engine.Answer(new AnswerResult { Verdict = Verdict.Correct, Mode = AnswerMode.Tap, Matched = matched, Hinted = hinted });
+        }
+
+        /// <summary>Said and shown at the first question (tools/pipeline records them too).</summary>
+        public const string AskTitle = "Your turn! Answer Ekqo.";
+        public const string AskHelp = "Say your answer out loud, then tap it. Not sure how to say it? Tap the light.";
+
+        /// <summary>The hint: each answer lights up in turn, with its meaning in English and then in Burmese.</summary>
+        private IEnumerator HowToSay(List<TapOption> options, Dictionary<TapOption, VisualElement> cards, Dictionary<TapOption, Label> meanings)
+        {
+            _ekqo.TargetGlow = Mathf.Max(_ekqo.TargetGlow, 0.8f);
+            foreach (var m in meanings.Values) m.RemoveFromClassList("hidden");
+            foreach (var o in options)
+            {
+                cards[o].AddToClassList("card--glow");
+                yield return English(SpokenSupport(o));
+                yield return Speak("ekqo", o.Concept != null ? $"word/{o.Concept}" : null, o.Text);
+                yield return new WaitForSeconds(0.3f);
+                cards[o].RemoveFromClassList("card--glow");
+            }
+            _hintRoutine = null;
+        }
+
+        /// <summary>
+        /// An answer's meaning to say aloud. The child's own name is left out ("My name is ..."),
+        /// so the sentence can be recorded once for every player.
+        /// </summary>
+        private string SpokenSupport(TapOption o)
+        {
+            var s = o.Support ?? "";
+            var name = _text.PlayerName;
+            return !string.IsNullOrEmpty(name) && s.Contains(name) ? s.Replace(name, "...") : s;
         }
 
         private IEnumerator Feedback(FeedbackEvent e)
@@ -540,17 +713,16 @@ namespace Ekqo.Game
 
             ClearUI();
             _ekqo.Sleepy = true;
+            // A compact card that fits short, wide screens too (it was cut off at the bottom).
             var panel = new VisualElement();
             panel.AddToClassList("panel");
-            panel.style.top = 8f;
-            panel.style.left = Length.Percent(14);
-            panel.style.right = Length.Percent(14);
+            panel.AddToClassList("panel--end");
             var jar = new IconView(IconView.Kind.Jar);
             jar.AddToClassList("panel__icon");
             panel.Add(jar);
-            panel.Add(Text("Quest complete!", "panel__title"));
-            panel.Add(Text("Ekqo is fast asleep in his glowing jar. Good night!", "panel__text"));
-            panel.Add(Text("Words for your word book", "panel__text"));
+            panel.Add(Text(CompleteTitle, "panel__title"));
+            panel.Add(Text(CompleteText, "panel__text"));
+            panel.Add(Text("Words for your word book (tap one to hear it)", "panel__text", "panel__text--small"));
             var chips = new VisualElement();
             chips.AddToClassList("panel__words");
             foreach (var c in _text.EditionQuest(_quest.Id)?.Say ?? new List<string>())
@@ -567,13 +739,18 @@ namespace Ekqo.Game
             }
             panel.Add(chips);
             var choice = 0;
+            var buttons = new VisualElement();
+            buttons.AddToClassList("panel__buttons");
             var again = Text("Play again", "button");
             again.RegisterCallback<ClickEvent>(_ => choice = 1);
-            panel.Add(again);
+            buttons.Add(again);
             var reset = Text("Start over as a new player", "button", "button--quiet");
             reset.RegisterCallback<ClickEvent>(_ => choice = 2);
-            panel.Add(reset);
+            buttons.Add(reset);
+            panel.Add(buttons);
             _ui.Add(panel);
+            Burst();
+            StartCoroutine(CompleteVoice());
 
             while (choice == 0) yield return null;
             if (choice == 2)
@@ -581,6 +758,15 @@ namespace Ekqo.Game
                 try { PlayerPrefs.DeleteKey(SaveKey); PlayerPrefs.Save(); } catch (Exception) { }
                 _restartFresh = true;
             }
+        }
+
+        public const string CompleteTitle = "Quest complete!";
+        public const string CompleteText = "Ekqo is fast asleep in his glowing jar. Good night!";
+
+        private IEnumerator CompleteVoice()
+        {
+            yield return English(CompleteTitle);
+            yield return English(CompleteText);
         }
 
         // ---------- screen ----------
@@ -605,7 +791,10 @@ namespace Ekqo.Game
             _ekqoOut = bushAt + new Vector2(6, -40);      // floating above the bush
             _childStart = map.Mark("door") + new Vector2(0, PixelArt.Tile);
             _childStop = map.Mark("player_stop");
-            _childCorner = new Vector2(_childStart.x, _childStop.y);
+            // The big bush covers two tiles across and two down; the child walks around it.
+            var bushTile = map.MarkTile("ekqo_bush");
+            for (var dx = 0; dx < 2; dx++)
+                for (var dy = 0; dy < 2; dy++) _bushTiles.Add(bushTile + new Vector2Int(dx, dy));
             _focus = map.Mark("focus") + new Vector2(PixelArt.Tile / 2f, PixelArt.Tile / 2f);
 
             _child = new PixelSprite("child_side");
@@ -641,8 +830,9 @@ namespace Ekqo.Game
             _hintButton = RoundButton(IconView.Kind.Hint, "round--hint");
             _hintButton.RegisterCallback<ClickEvent>(_ =>
             {
+                if (_hintRoutine != null) return;   // already helping
                 var help = _hint?.Invoke();
-                if (help != null) StartCoroutine(help);
+                if (help != null) _hintRoutine = StartCoroutine(help);
             });
             _root.Add(_hintButton);
             _nextButton = RoundButton(IconView.Kind.Next, "round--next");
@@ -754,8 +944,19 @@ namespace Ekqo.Game
         /// <summary>Shows the hint button (a light) while help is available; null hides it.</summary>
         private void ShowHint(Func<IEnumerator> help)
         {
+            if (help == null) StopHint();
             _hint = help;
             _hintButton.EnableInClassList("hidden", help == null);
+        }
+
+        /// <summary>Stops a hint that is still talking, when the child answers or the screen changes.</summary>
+        private void StopHint()
+        {
+            if (_hintRoutine == null) return;
+            StopCoroutine(_hintRoutine);
+            _hintRoutine = null;
+            _voice.Stop();
+            _talking = false;
         }
 
         /// <summary>What to do now, for the child, plus an English hint for the grown-up.</summary>
@@ -766,23 +967,6 @@ namespace Ekqo.Game
             box.Add(Text(forChild, "instruction__main"));
             if (!string.IsNullOrEmpty(hint)) box.Add(Text(hint, "instruction__hint", "hint"));
             _ui.Add(box);
-        }
-
-        private VisualElement WordCard(string concept, string word, string gloss)
-        {
-            var card = new VisualElement { pickingMode = PickingMode.Ignore };
-            card.AddToClassList("word");
-            if (concept != null)
-            {
-                var pic = new PictureView(concept);
-                pic.AddToClassList("word__picture");
-                card.Add(pic);
-            }
-            var text = new MixedText(font, "word__text");
-            text.SetText(word);
-            card.Add(text);
-            card.Add(Text(gloss, "word__gloss", "hint"));
-            return card;
         }
 
         private IEnumerator PanelCard(IconView.Kind icon, string title, string text, string note)
@@ -798,7 +982,8 @@ namespace Ekqo.Game
             if (!string.IsNullOrEmpty(note)) panel.Add(Text(note, "panel__text"));
             _ui.Add(panel);
             Burst();
-            yield return English($"{title} {text}");
+            yield return English(title);
+            yield return English(text);
             yield return WaitNext();
         }
 
@@ -852,10 +1037,12 @@ namespace Ekqo.Game
             ShowHear(false);
         }
 
-        private void Burst()
+        private void Burst() => Burst(_ekqo);
+
+        private void Burst(VisualElement at)
         {
             var rb = _root.worldBound;
-            var c = _ekqo.worldBound.center;
+            var c = at.worldBound.center;
             if (rb.width <= 0) return;
             _fall.From = _fall.To = new Vector2((c.x - rb.x) / rb.width, (c.y - rb.y) / rb.height);
             StartCoroutine(BurstAnim());

@@ -19,6 +19,7 @@ namespace Ekqo.Core.Engine
         public string Text;
         public string Concept;   // the concept it stands for, when it is one word
         public bool Correct;
+        public string Support;   // what it means in the support language ("no"), for the hint
     }
 
     /// <summary>
@@ -144,28 +145,34 @@ namespace Ekqo.Core.Engine
             var expected = new HashSet<string>(ex.AnyOf.Concat(ex.Concepts));
 
             if (line?.Tap?.Count > 0)
-                foreach (var t in line.Tap) Add(options, t, ConceptOf(t), true);
+                for (var i = 0; i < line.Tap.Count; i++)
+                {
+                    var t = line.Tap[i];
+                    var c = ConceptOf(t);
+                    var meaning = line.TapSupport != null && i < line.TapSupport.Count ? line.TapSupport[i] : c != null ? Gloss(c) : "";
+                    Add(options, t, c, true, meaning);
+                }
             else if (ex.AnyOf.Count > 0)
-                foreach (var c in ex.AnyOf) Add(options, Word(c), c, true);
+                foreach (var c in ex.AnyOf) Add(options, Word(c), c, true, Gloss(c));
             else if (ex.Pattern != null)
             {
-                Add(options, Pattern(ex.Pattern, ex.SlotValues), null, true);
+                Add(options, Pattern(ex.Pattern, ex.SlotValues), null, true, PatternSupport(ex.Pattern, ex.SlotValues));
                 // A name pattern gets the same sentence with someone else's name as the distractor.
                 if (ex.SlotValues != null && ex.SlotValues.Values.Contains("{player_name}"))
                 {
                     var other = ex.SlotValues.ToDictionary(kv => kv.Key, kv => kv.Value == "{player_name}" ? "{ekqo}" : kv.Value);
-                    if (Value("{ekqo}") != PlayerName) Add(options, Pattern(ex.Pattern, other), null, false);
+                    if (Value("{ekqo}") != PlayerName) Add(options, Pattern(ex.Pattern, other), null, false, PatternSupport(ex.Pattern, other));
                 }
             }
             else if (ex.Concepts.Count > 0)
-                Add(options, Word(ex.Concepts[0]), ex.Concepts[0], true);
+                Add(options, Word(ex.Concepts[0]), ex.Concepts[0], true, Gloss(ex.Concepts[0]));
             else if (line?.Accept?.Count > 0)
-                Add(options, line.Accept[0], null, true);
+                Add(options, line.Accept[0], ConceptOf(line.Accept[0]), true, ConceptOf(line.Accept[0]) != null ? Gloss(ConceptOf(line.Accept[0])) : "");
 
             if (options.Count(o => o.Correct) == 1 && options.Count == 1)
             {
                 var d = Distractor(questId, step, expected);
-                if (d != null) Add(options, Word(d), d, false);
+                if (d != null) Add(options, Word(d), d, false, Gloss(d));
             }
             return options;
         }
@@ -186,10 +193,30 @@ namespace Ekqo.Core.Engine
             return pool[StableIndex(step.Id, pool.Count)];
         }
 
-        private static void Add(List<TapOption> options, string text, string concept, bool correct)
+        private static void Add(List<TapOption> options, string text, string concept, bool correct, string support)
         {
             if (string.IsNullOrEmpty(text) || options.Any(o => o.Text == text)) return;
-            options.Add(new TapOption { Text = text, Concept = concept, Correct = correct });
+            options.Add(new TapOption { Text = text, Concept = concept, Correct = correct, Support = support ?? "" });
+        }
+
+        /// <summary>
+        /// A pattern's meaning in the support language with its blank filled: "My name is Su",
+        /// "My name is Ekqo". Characters keep their English name (the id), words their gloss.
+        /// </summary>
+        public string PatternSupport(string patternId, IDictionary<string, string> fill)
+        {
+            var meaning = PatternMeaning(patternId);
+            if (string.IsNullOrEmpty(meaning) || !meaning.Contains("___")) return meaning ?? "";
+            var raw = fill?.Values.FirstOrDefault();
+            string value;
+            if (string.IsNullOrEmpty(raw)) value = PlayerName;
+            else if (raw.StartsWith("{") && raw.EndsWith("}"))
+            {
+                var key = raw.Substring(1, raw.Length - 2);
+                value = key == "player_name" ? PlayerName : (key.Length > 0 ? char.ToUpperInvariant(key[0]) + key.Substring(1) : key);
+            }
+            else value = Gloss(raw);
+            return meaning.Replace("___", value);
         }
 
         /// <summary>Drops stage directions like "(very quietly)" from a step's meaning.</summary>

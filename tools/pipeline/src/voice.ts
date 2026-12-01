@@ -10,6 +10,9 @@
  * rule as VoiceService.ClipKey in the game), so unchanged lines are never rendered twice and
  * a changed line simply gets a new file. Sentences with the child's name can't be
  * pre-rendered; the game shows them without sound.
+ *
+ * The English help (meanings, captions, the hint) is recorded too, with a natural English
+ * neural voice under the voice name "en", so it no longer uses the browser's robotic voice.
  */
 import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -105,7 +108,81 @@ export function collectClips(bundle: Bundle): Clip[] {
   return [...clips.values()];
 }
 
+// ---------- English help ----------
+
+/** The voice name the game looks up for English help (VoiceService.EnglishVoice). */
+export const ENGLISH = "en";
+
+/** Fixed English the game says (QuestPlayer: ExploreTitle, AskTitle, CompleteTitle, PanelCard titles...). */
+export const ENGLISH_UI = [
+  "Explore Grandma's garden!",
+  "Tap a sparkle to hear what it is called.",
+  "Your turn! Answer Ekqo.",
+  "Say your answer out loud, then tap it. Not sure how to say it? Tap the light.",
+  "About Ekqo",
+  "You got the word book!",
+  "New power!",
+  "A present for Ekqo!",
+  "Ekqo is sleepy...",
+  "He is forgetting words! Help him remember.",
+  "Quest complete!",
+  "Ekqo is fast asleep in his glowing jar. Good night!",
+];
+
+/** Drops stage directions like "(very quietly)", as LineText.CleanMeaning does. */
+export const cleanMeaning = (m?: string) => (m ?? "").replace(/^\s*\([^)]*\)\s*/, "").trim();
+
+/** Every English sentence the game can say for one edition. */
+export function collectEnglish(bundle: Bundle): Clip[] {
+  const ed = bundle.edition;
+  const clips = new Map<string, Clip>();
+  const add = (text: string | undefined | null) => {
+    if (!text || !text.trim()) return;
+    const key = voiceKey(ENGLISH, text);
+    if (!clips.has(key)) clips.set(key, { key, speaker: ENGLISH, text: text.trim() });
+  };
+  ENGLISH_UI.forEach(add);
+  const inEdition = new Set<string>((ed.lexicon.entries as any[]).map((e) => e.concept));
+  // Glosses: the hint, the garden words and the word book say them.
+  for (const c of bundle.core.concepts.concepts as any[]) if (inEdition.has(c.id)) add(c.gloss);
+  // Pattern meanings as the hint says them: the child's name is left out ("My name is ..."),
+  // a character keeps their English name ("My name is Ekqo").
+  for (const p of bundle.core.concepts.patterns as any[]) {
+    if (!p.meaning?.includes("___")) { add(p.meaning); continue; }
+    add(p.meaning.replace("___", "..."));
+    add(p.meaning.replace("___", "Ekqo"));
+  }
+  const discoveries = new Map<string, any>((bundle.core.discoveries?.discoveries ?? []).map((d: any) => [d.id, d]));
+  const abilities = new Map<string, any>((bundle.core.world.ekqo?.abilities ?? []).map((a: any) => [a.id, a]));
+  const items = new Map<string, any>((bundle.core.world.items ?? []).map((i: any) => [i.id, i]));
+  for (const eq of ed.quests as any[]) {
+    const quest = (bundle.core.quests as any[]).find((q) => q.id === eq.quest);
+    if (!quest) continue;
+    for (const step of quest.steps as any[]) {
+      const line = eq.lines?.[step.id];
+      if (step.type === "scene") add(cleanMeaning(step.meaning));
+      else if (step.type === "line") add(line?.support ?? cleanMeaning(step.meaning));
+      else if (step.type === "say" || step.type === "use" || step.type === "conversation") {
+        if (line?.prompt) add(line.support);
+        for (const t of line?.tap_support ?? []) add(t);
+      } else if (step.type === "discover") add(discoveries.get(step.discovery)?.meaning ?? step.discovery);
+      else if (step.type === "reward") {
+        for (const a of step.abilities ?? []) add(abilities.get(a)?.meaning ?? a);
+        for (const i of step.items ?? []) add(items.get(i)?.meaning ?? i);
+      }
+    }
+  }
+  return [...clips.values()];
+}
+
 // ---------- Azure ----------
+
+/** A natural, warm English voice for the help. Override with EKQO_ENGLISH_VOICE. */
+const ENGLISH_VOICE = process.env.EKQO_ENGLISH_VOICE || "en-US-AvaNeural";
+
+/** How the English help is read: "garden / yard" becomes "garden or yard". */
+const speakable = (text: string) => text.replace(/\s*\/\s*/g, " or ");
+
 
 interface CharacterVoice { voice?: string; pitch?: string; rate?: string }
 
@@ -168,15 +245,21 @@ async function main() {
     const locale: string = bundle.edition.edition.locale;
     if (tts?.provider !== "azure") { console.log(`${edition}: no Azure voices set, skipped`); continue; }
     const outDir = join(outRoot, edition);
-    const clips = collectClips(bundle);
+    const clips = [...collectClips(bundle), ...collectEnglish(bundle)];
     let made = 0;
     for (const c of clips) {
       const file = join(outDir, `${c.key}.mp3`);
       if (existsSync(file)) continue;
-      const cv: CharacterVoice = tts.characters?.[c.speaker] ?? {};
-      const voiceName = tts.voices[cv.voice === "male" ? "male" : "female"];
+      let body: string;
+      if (c.speaker === ENGLISH) {
+        body = ssml("en-US", ENGLISH_VOICE, { rate: "-5%" }, speakable(c.text));
+      } else {
+        const cv: CharacterVoice = tts.characters?.[c.speaker] ?? {};
+        const voiceName = tts.voices[cv.voice === "male" ? "male" : "female"];
+        body = ssml(locale, voiceName, cv, c.text);
+      }
       mkdirSync(join(outDir, c.key.split("/")[0]), { recursive: true });
-      writeFileSync(file, await render(region, key, ssml(locale, voiceName, cv, c.text)));
+      writeFileSync(file, await render(region, key, body));
       made++;
       console.log(`${edition} ${c.key}  ${c.text}`);
     }
