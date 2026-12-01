@@ -177,6 +177,7 @@ namespace Ekqo.Core.Content
         public string Roman;
         public List<string> Accept = new List<string>();
         public List<string> Tap = new List<string>();   // tap choices, when they differ from the lexicon words
+        public List<string> TapSupport = new List<string>();   // what each tap choice means, for the hint
         public bool AcceptFromPattern;
         public List<LineVariant> Variants = new List<LineVariant>();
         public int? LiveUntilVariants;

@@ -62,6 +62,8 @@ def load_map(path):
         if line.startswith("legend "):
             for kv in line.split()[1:]:
                 k, v = kv.split("="); legend[k] = v
+        elif line.startswith("@word "):
+            _, concept, x, y = line.split(); marks.setdefault("words", []).append((concept, int(x) * TILE, int(y) * TILE))
         elif line.startswith("@"):
             name, x, y = line[1:].split(); marks[name] = (int(x) * TILE, int(y) * TILE)
         else:
@@ -107,6 +109,9 @@ def garden(palette, sprites, ekqo_out=True, ekqo="ekqo"):
     if "ekqo_mud" in sprites:   # muddy until his bath
         g.alpha_composite(image(palette, sprites["ekqo_mud"]), (ex, ey))
     g.alpha_composite(image(palette, sprites["bush_big"], NIGHT), (bx, by))
+    if "sparkle" in sprites:   # things to tap while exploring (QuestPlayer.Explore, same offsets)
+        for _, x, y in marks.get("words", []):
+            g.alpha_composite(image(palette, sprites["sparkle"]), (x + 10, y - 12))
     return g, marks
 
 

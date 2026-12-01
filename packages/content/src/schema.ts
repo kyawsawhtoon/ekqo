@@ -278,6 +278,9 @@ export const Line = z.object({
    *  lexicon words in expects (ကြောက်လား is answered ကြောက်တယ် / မကြောက်ဘူး, not ဟုတ်ကဲ့ / မဟုတ်ဘူး).
    *  Each one must also be in accept. */
   tap: z.array(z.string()).optional(),
+  /** What each tap answer means in the support language, in the same order as tap. The hint
+   *  shows and says it, so the child learns how to say every choice, right or wrong. */
+  tap_support: z.array(z.string()).optional(),
   accept_from_pattern: z.boolean().optional(),
   /** Reviewed alternatives for the text or prompt, played at random (the line bank). */
   variants: z.array(z.object({

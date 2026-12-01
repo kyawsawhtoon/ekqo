@@ -13,7 +13,8 @@ namespace Ekqo.Speech
     ///    answer the content has can be pre-rendered by tools/pipeline (pnpm voice:render),
     /// 2. the browser's own text-to-speech, if it has a voice for the locale,
     /// 3. nothing: the line is still shown, and Ekqo moves his mouth.
-    /// English hints use the browser's English voice (SayEnglish).
+    /// English help (SayEnglish) works the same way: a recorded clip under "en/" when the
+    /// pipeline has one, otherwise the browser's English voice.
     /// </summary>
     public sealed class VoiceService : MonoBehaviour
     {
@@ -69,22 +70,9 @@ namespace Ekqo.Speech
             if (hashed != null && _clips.Contains(hashed)) key = hashed;
             try
             {
-                if (key != null && _clips.Contains(key))
-                {
-                    if (!_loaded.TryGetValue(key, out var clip))
-                    {
-                        using var req = UnityWebRequestMultimedia.GetAudioClip($"{Application.streamingAssetsPath}/voice/{_edition}/{key}.mp3{_cacheBust}", AudioType.MPEG);
-                        yield return req.SendWebRequest();
-                        if (req.result == UnityWebRequest.Result.Success) _loaded[key] = clip = DownloadHandlerAudioClip.GetContent(req);
-                    }
-                    if (clip != null)
-                    {
-                        _source.clip = clip;
-                        _source.Play();
-                        while (_source.isPlaying) yield return null;
-                        yield break;
-                    }
-                }
+                var played = new bool[1];
+                yield return PlayClip(key, played);
+                if (played[0]) yield break;
 
                 if (string.IsNullOrEmpty(text)) yield break;
 #if UNITY_WEBGL && !UNITY_EDITOR
@@ -108,21 +96,52 @@ namespace Ekqo.Speech
             }
         }
 
-        /// <summary>Reads an English hint with the browser's English voice. Does nothing without one.</summary>
+        /// <summary>
+        /// Reads English help aloud: the recorded clip (voice "en") when there is one, so it
+        /// sounds like a person, otherwise the browser's English voice. Does nothing without either.
+        /// </summary>
         public IEnumerator SayEnglish(string text)
         {
-#if UNITY_WEBGL && !UNITY_EDITOR
-            if (string.IsNullOrEmpty(text) || EkqoVoice_HasVoice("en-US") != 1) yield break;
+            if (string.IsNullOrEmpty(text)) yield break;
             Stop();
             Speaking = true;
-            EkqoVoice_Speak(text, "en-US", 0.95f, 1f);
-            var started = Time.realtimeSinceStartup;
-            while (EkqoVoice_IsSpeaking() == 0 && Time.realtimeSinceStartup - started < 1f) yield return null;
-            while (EkqoVoice_IsSpeaking() == 1 && Time.realtimeSinceStartup - started < 10f) yield return null;
-            Speaking = false;
-#else
-            yield break;
+            try
+            {
+                var played = new bool[1];
+                yield return PlayClip(ClipKey(EnglishVoice, text), played);
+                if (played[0]) yield break;
+#if UNITY_WEBGL && !UNITY_EDITOR
+                if (EkqoVoice_HasVoice("en-US") != 1) yield break;
+                EkqoVoice_Speak(text, "en-US", 0.95f, 1f);
+                var started = Time.realtimeSinceStartup;
+                while (EkqoVoice_IsSpeaking() == 0 && Time.realtimeSinceStartup - started < 1f) yield return null;
+                while (EkqoVoice_IsSpeaking() == 1 && Time.realtimeSinceStartup - started < 10f) yield return null;
 #endif
+            }
+            finally
+            {
+                Speaking = false;
+            }
+        }
+
+        /// <summary>The voice name of recorded English help (tools/pipeline records it as "en").</summary>
+        public const string EnglishVoice = "en";
+
+        /// <summary>Plays a recorded clip if the manifest has it; played[0] says whether it did.</summary>
+        private IEnumerator PlayClip(string key, bool[] played)
+        {
+            if (key == null || !_clips.Contains(key)) yield break;
+            if (!_loaded.TryGetValue(key, out var clip))
+            {
+                using var req = UnityWebRequestMultimedia.GetAudioClip($"{Application.streamingAssetsPath}/voice/{_edition}/{key}.mp3{_cacheBust}", AudioType.MPEG);
+                yield return req.SendWebRequest();
+                if (req.result == UnityWebRequest.Result.Success) _loaded[key] = clip = DownloadHandlerAudioClip.GetContent(req);
+            }
+            if (clip == null) yield break;
+            played[0] = true;
+            _source.clip = clip;
+            _source.Play();
+            while (_source.isPlaying) yield return null;
         }
 
         /// <summary>

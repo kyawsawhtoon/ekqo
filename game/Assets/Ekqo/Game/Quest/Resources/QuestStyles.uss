@@ -61,7 +61,7 @@ Label { -unity-text-generator: advanced; white-space: normal; color: rgb(40, 30,
 .card--glow   { border-color: rgb(255, 179, 71); background-color: rgb(255, 240, 190); }
 .card__picture { width: 130px; height: 120px; }
 .card__text   { font-size: 34px; -unity-text-align: middle-center; }
-.card__gloss  { font-size: 18px; color: rgb(120, 110, 140); }
+.card__gloss  { font-size: 18px; color: rgb(120, 110, 140); margin-top: 2px; -unity-text-align: middle-center; }
 .card--phrase { width: auto; min-width: 220px; padding: 22px 30px; }
 
 /* Big word card while teaching (hear and echo) */
@@ -86,6 +86,21 @@ Label { -unity-text-generator: advanced; white-space: normal; color: rgb(40, 30,
                 background-color: rgb(255, 226, 122); font-size: 24px; -unity-font-style: bold; }
 .button:active { scale: 0.95 0.95; }
 .button--quiet { background-color: rgba(0, 0, 0, 0); border-width: 0; font-size: 16px; color: rgb(140, 130, 160); margin-top: 6px; }
+
+/* The quest complete card: compact so it fits short, wide screens (laptops, phones turned
+   sideways) without being cut off at the bottom. */
+.panel--end            { left: 12%; right: 12%; top: 2%; max-height: 96%; padding: 14px 22px; }
+.panel--end .panel__icon  { width: 72px; height: 72px; }
+.panel--end .panel__title { font-size: 28px; margin-top: 2px; }
+.panel--end .panel__text  { font-size: 19px; margin-top: 2px; }
+.panel--end .panel__text--small { font-size: 15px; color: rgb(140, 130, 160); }
+.panel--end .panel__words { margin-top: 4px; flex-shrink: 1; overflow: hidden; }
+.panel--end .chip      { margin: 4px; padding: 4px 12px; }
+.panel--end .chip__text { font-size: 24px; }
+.panel--end .chip__gloss { font-size: 13px; }
+.panel__buttons        { flex-direction: row; align-items: center; justify-content: center; margin-top: 8px; flex-shrink: 0; }
+.panel--end .button    { margin: 0 8px; padding: 10px 26px; font-size: 22px; }
+.panel--end .button--quiet { padding: 10px 8px; font-size: 15px; }
 
 /* Grown-up hints (English) can be switched off with the button in the corner. */
 .no-hints .hint { display: none; }
