@@ -167,6 +167,7 @@ for (const ed of existsSync(editionsDir) ? readdirSync(editionsDir) : []) {
 
     const stepIds = new Set<string>(q.steps.map((s) => s.id));
     // Things to explore in a scene have their lines under "<step>.<thing>".
+    for (const s of q.steps) if (s.type === "scene" && s.explore?.length) stepIds.add(`${s.id}.after_event`);
     for (const s of q.steps) if (s.type === "scene") for (const t of s.explore ?? []) {
       const key = `${s.id}.${t.id}`;
       stepIds.add(key);
@@ -185,6 +186,9 @@ for (const ed of existsSync(editionsDir) ? readdirSync(editionsDir) : []) {
       [l?.text, l?.prompt, ...(l?.accept ?? []), ...(l?.tap ?? []), ...(l?.variants ?? []).map((v) => v.text)].forEach((t) => t && scriptCheck(`${file}#${s.id}`, t));
       for (const t of l?.tap ?? []) if (!l?.accept?.includes(t)) err(`${file}#${s.id}`, `tap answer ${t} is not in accept`);
       if (l?.tap_support && l.tap_support.length !== (l.tap ?? []).length) err(`${file}#${s.id}`, `tap_support needs one meaning for each tap answer`);
+      (l?.wrong ?? []).forEach((t) => scriptCheck(`${file}#${s.id}`, t));
+      if (l?.wrong_support && l.wrong_support.length !== (l.wrong ?? []).length) err(`${file}#${s.id}`, `wrong_support needs one meaning for each wrong answer`);
+      for (const t of l?.wrong ?? []) if (l?.accept?.includes(t)) err(`${file}#${s.id}`, `wrong answer ${t} is also accepted`);
     }
   }
   // patterns used by core but not templated in this edition

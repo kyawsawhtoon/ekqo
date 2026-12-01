@@ -25,10 +25,27 @@ Label { -unity-text-generator: advanced; white-space: normal; color: rgb(40, 30,
 .bubble__support { font-size: 22px; color: rgb(110, 100, 130); margin-top: 4px; -unity-text-align: middle-left; }
 .hidden          { display: none; }
 
-/* Story caption for scenes */
+/* Story caption for scenes: the Burmese line, with the English under it */
 .caption { position: absolute; left: 12%; right: 12%; top: 6%; font-size: 28px; color: rgb(255, 247, 214);
            -unity-text-align: middle-center; padding: 12px 20px; border-radius: 8px; border-width: 4px;
-           border-color: rgb(27, 26, 44); background-color: rgba(27, 26, 44, 0.80); }
+           border-color: rgb(27, 26, 44); background-color: rgba(27, 26, 44, 0.80); align-items: center; }
+.caption Label            { color: rgb(255, 247, 214); }
+.caption__text            { font-size: 34px; }
+.caption__support         { font-size: 20px; -unity-text-align: middle-center; margin-top: 4px; }
+.caption .caption__support { color: rgba(255, 247, 214, 0.80); }
+.caption__support--only   { font-size: 28px; }
+
+/* Arrow pad for walking on touch screens (computers use W A S D) */
+.pad          { position: absolute; left: 2%; bottom: 24%; width: 216px; height: 216px; }
+.pad__arrow   { position: absolute; width: 72px; height: 72px; border-radius: 12px; border-width: 4px;
+                border-color: rgb(27, 26, 44); background-color: rgba(255, 226, 122, 0.85);
+                align-items: center; justify-content: center; }
+.pad__arrow:active { background-color: rgb(255, 179, 71); }
+.pad__arrow--up    { left: 72px; top: 0; }
+.pad__arrow--left  { left: 0; top: 72px; }
+.pad__arrow--right { left: 144px; top: 72px; }
+.pad__arrow--down  { left: 72px; top: 144px; }
+.pad__icon    { width: 60%; height: 60%; }
 .title   { font-size: 44px; -unity-font-style: bold; color: rgb(255, 214, 102); -unity-text-align: middle-center; }
 
 /* Round buttons in the corners */
@@ -65,6 +82,17 @@ Label { -unity-text-generator: advanced; white-space: normal; color: rgb(40, 30,
 .card--wrong  { opacity: 0.45; }
 .card--glow   { border-color: rgb(255, 179, 71); background-color: rgb(255, 240, 190); }
 .card__picture { width: 130px; height: 120px; }
+.card__hint   { position: absolute; right: -18px; top: -18px; width: 48px; height: 48px; border-radius: 10px;
+                border-width: 4px; border-color: rgb(27, 26, 44); background-color: rgb(255, 240, 190);
+                align-items: center; justify-content: center; }
+.card__hint:active { scale: 0.9 0.9; }
+.card__hint-icon { width: 80%; height: 80%; }
+
+/* Picture choices in one row in the middle (the review), clear of the dialogue box */
+.choices-row  { position: absolute; left: 4%; right: 4%; top: 17%; bottom: 30%; flex-direction: row;
+                justify-content: center; align-items: center; }
+.choices-row .card { margin: 0 14px; width: 180px; }
+.choices-row .card__picture { width: 120px; height: 110px; }
 .card__text   { font-size: 34px; -unity-text-align: middle-center; }
 .card__gloss  { font-size: 18px; color: rgb(120, 110, 140); margin-top: 2px; -unity-text-align: middle-center; }
 .card--phrase { width: auto; min-width: 220px; padding: 22px 30px; }
