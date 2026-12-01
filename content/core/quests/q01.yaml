@@ -17,7 +17,20 @@ rewards: [glow_jar]
 steps:
   # Kyaw's playtest (21 Nov): each word is taught right before the moment that needs it,
   # yes and no come from Ekqo's own questions, and bedtime is taking Ekqo home, not bye.
-  - { id: light_falls,  type: scene, meaning: "First night of the visit. A light falls into Grandma's garden." }
+  # Kyaw's playtest (1 Dec): the child walks around the garden and looks at things first,
+  # saying a little about each; the light falls after three, and the child goes to the bush.
+  - id: light_falls
+    type: scene
+    meaning: "First night of the visit. A light falls into Grandma's garden."
+    event_after: 3
+    explore:
+      - { id: house,   concept: place.house,   meaning: "This is Grandma's house." }
+      - { id: window,  meaning: "My family is watching TV inside." }
+      - { id: flowers, concept: nature.flower, meaning: "Oh, Grandma's flowers are already blooming!" }
+      - { id: lantern, concept: nature.light,  meaning: "The little lantern is shining." }
+      - { id: tree,    concept: nature.tree,   meaning: "The big tree is so tall!" }
+      - { id: fence,   concept: place.garden,  meaning: "Grandma's garden is so big!" }
+      - { id: bush,    meaning: "What is in the bush?", goal: true }
   - { id: whisper_hello, type: line, speaker: ekqo, meaning: "(from under the bushes, very quietly) Hello...", concepts: [greet.hello] }
   - { id: who,          type: line, speaker: ekqo, meaning: "Who is it?", concepts: [q.who] }
   - { id: teach_hello,  type: teach, concepts: [greet.hello] }

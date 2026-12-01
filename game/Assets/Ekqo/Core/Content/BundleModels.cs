@@ -108,7 +108,12 @@ namespace Ekqo.Core.Content
         public int? Sparks;
         public List<string> Friends = new List<string>();
         public OnSuccess OnSuccess;    // say/use: what the game shows after a right answer
+        public List<ExploreThing> Explore = new List<ExploreThing>();   // scene: things to walk up to
+        public int? EventAfter;        // scene: things to look at before the event (the light falls)
     }
+
+    /// <summary>Something in a scene the child can look at; its line is "&lt;step&gt;.&lt;id&gt;".</summary>
+    public sealed class ExploreThing { public string Id; public string Concept; public string Meaning; public bool Goal; }
 
     public sealed class OnSuccess { public string Effect; }
 

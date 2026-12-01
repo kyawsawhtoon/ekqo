@@ -7,6 +7,14 @@ quest: q01
 say: [greet.hello, word.name, ans.yes, ans.no, phrase.come_to_my_house, phrase.sleep_there]
 hear: [q.who, nature.light, sky.star, time.night, place.garden, phrase.dont_be_scared]
 lines:
+  # Exploring Grandma's garden (the child speaks). Drafts for a native speaker to check.
+  light_falls.house:   { text: "ဒါ ဖွားဖွားရဲ့ အိမ်", support: "This is Grandma's house.", status: draft }
+  light_falls.window:  { text: "အိမ်ထဲမှာ မိသားစု တီဗီ ကြည့်နေကြတယ်", support: "My family is watching TV inside.", status: draft }
+  light_falls.flowers: { text: "ဖွားဖွားရဲ့ ပန်းတွေ ပွင့်နေပြီ", support: "Oh, Grandma's flowers are already blooming!", status: draft }
+  light_falls.lantern: { text: "မီးအိမ်လေး လင်းနေတယ်", support: "The little lantern is shining.", status: draft }
+  light_falls.tree:    { text: "သစ်ပင်ကြီးက အရမ်းမြင့်တယ်", support: "The big tree is so tall!", status: draft }
+  light_falls.fence:   { text: "ဖွားဖွားရဲ့ ခြံက ကျယ်တယ်", support: "Grandma's garden is so big!", status: draft }
+  light_falls.bush:    { text: "ချုံထဲမှာ ဘာရှိလဲ", support: "What is in the bush?", status: draft }
   whisper_hello:  { text: "မင်္ဂလာပါ...", status: draft }
   who:            { text: "ဘယ်သူလဲ", status: draft }
   say_hello:      { accept: [မင်္ဂလာပါ], status: draft }

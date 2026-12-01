@@ -160,8 +160,8 @@ namespace Ekqo.Game
         public int PixelWidth => Columns * PixelArt.Tile;
         public int PixelHeight => Rows * PixelArt.Tile;
         public Texture2D Texture;
-        /// <summary>Things the child can tap to hear their word, from "@word concept column row" lines.</summary>
-        public readonly List<(string Concept, Vector2Int Tile)> Words = new List<(string, Vector2Int)>();
+        /// <summary>Things the child can look at while exploring, from "@thing id column row" lines.</summary>
+        public readonly List<(string Id, Vector2Int Tile)> Things = new List<(string, Vector2Int)>();
         private readonly Dictionary<string, Vector2Int> _marks = new Dictionary<string, Vector2Int>();
         private string[,] _tiles = new string[0, 0];
 
@@ -208,8 +208,8 @@ namespace Ekqo.Game
                     var p = line.Substring(1).Split(new[] { ' ' }, System.StringSplitOptions.RemoveEmptyEntries);
                     if (p.Length == 3 && int.TryParse(p[1], out var cx) && int.TryParse(p[2], out var cy))
                         map._marks[p[0]] = new Vector2Int(cx, cy);
-                    else if (p.Length == 4 && p[0] == "word" && int.TryParse(p[2], out var wx) && int.TryParse(p[3], out var wy))
-                        map.Words.Add((p[1], new Vector2Int(wx, wy)));
+                    else if (p.Length == 4 && p[0] == "thing" && int.TryParse(p[2], out var wx) && int.TryParse(p[3], out var wy))
+                        map.Things.Add((p[1], new Vector2Int(wx, wy)));
                 }
                 else lines.Add(line);
             }

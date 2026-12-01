@@ -102,6 +102,9 @@ export function collectClips(bundle: Bundle): Clip[] {
         for (const a of answers) { add("ekqo", a); add(step.speaker, a); }
       } else if (step.type === "teach") {
         for (const p of step.patterns ?? []) add("ekqo", pattern(p));
+      } else if (step.type === "scene") {
+        // What the child says about each thing in the garden.
+        for (const t of step.explore ?? []) add("child", eq.lines?.[`${step.id}.${t.id}`]?.text);
       }
     }
   }
@@ -116,7 +119,10 @@ export const ENGLISH = "en";
 /** Fixed English the game says (QuestPlayer: ExploreTitle, AskTitle, CompleteTitle, PanelCard titles...). */
 export const ENGLISH_UI = [
   "Explore Grandma's garden!",
-  "Tap a sparkle to hear what it is called.",
+  "Walk with W A S D. Click a sparkle to look at it.",
+  "Tap to walk. Tap a sparkle to look at it.",
+  "Walk closer to look at it.",
+  "Something fell into the bush! Go and look.",
   "Your turn! Answer Ekqo.",
   "Say your answer out loud, then tap it. Not sure how to say it? Tap the light.",
   "About Ekqo",
@@ -160,7 +166,10 @@ export function collectEnglish(bundle: Bundle): Clip[] {
     if (!quest) continue;
     for (const step of quest.steps as any[]) {
       const line = eq.lines?.[step.id];
-      if (step.type === "scene") add(cleanMeaning(step.meaning));
+      if (step.type === "scene") {
+        add(cleanMeaning(step.meaning));
+        for (const t of step.explore ?? []) add(eq.lines?.[`${step.id}.${t.id}`]?.support ?? t.meaning);
+      }
       else if (step.type === "line") add(line?.support ?? cleanMeaning(step.meaning));
       else if (step.type === "say" || step.type === "use" || step.type === "conversation") {
         if (line?.prompt) add(line.support);

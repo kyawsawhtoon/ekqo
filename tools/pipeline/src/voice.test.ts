@@ -16,14 +16,14 @@ const bundlePath = "../../build/content/my/bundle.json";
 if (existsSync(bundlePath)) {
   const clips = collectClips(JSON.parse(readFileSync(bundlePath, "utf8")));
   const texts = new Set(clips.map((c) => c.text));
-  for (const t of ["ဘယ်သူလဲ", "မင်္ဂလာပါ", "ကြောက်လား", "ကြောက်တယ်", "မကြောက်ဘူး", "နာမည် Ekqo ပါ", "အိမ်ကို လိုက်ခဲ့"])
+  for (const t of ["ဘယ်သူလဲ", "ဖွားဖွားရဲ့ ပန်းတွေ ပွင့်နေပြီ", "ချုံထဲမှာ ဘာရှိလဲ", "မင်္ဂလာပါ", "ကြောက်လား", "ကြောက်တယ်", "မကြောက်ဘူး", "နာမည် Ekqo ပါ", "အိမ်ကို လိုက်ခဲ့"])
     assert.ok(texts.has(t), `missing clip for ${t}`);
   assert.ok(![...texts].some((t) => t.includes("{")), "no unfilled slots");
   console.log(`voice: ${clips.length} clips collected from the my bundle`);
   const english = collectEnglish(JSON.parse(readFileSync(bundlePath, "utf8")));
   const en = new Set(english.map((c) => c.text));
   for (const t of ["yes", "no", "flower", "tree", "house", "I'm not scared", "My name is ...", "My name is Ekqo",
-    "Are you a star too?", "Hello...", "First night of the visit. A light falls into Grandma's garden.", "Your turn! Answer Ekqo."])
+    "Are you a star too?", "My family is watching TV inside.", "Something fell into the bush! Go and look.", "Hello...", "First night of the visit. A light falls into Grandma's garden.", "Your turn! Answer Ekqo."])
     assert.ok(en.has(t), `missing English clip for ${t}`);
   assert.ok(english.every((c) => c.key.startsWith("en/")), "English clips use the en voice");
   console.log(`voice: ${english.length} English clips`);

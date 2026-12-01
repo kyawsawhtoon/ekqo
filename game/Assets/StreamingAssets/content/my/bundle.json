@@ -1,6 +1,6 @@
 {
  "schema": "ekqo.bundle/1",
- "version": "da0fa07a3caf",
+ "version": "f4c7363a732a",
  "core": {
   "world": {
    "schema": "ekqo.world/1",
@@ -1744,7 +1744,44 @@
      {
       "id": "light_falls",
       "meaning": "First night of the visit. A light falls into Grandma's garden.",
-      "type": "scene"
+      "type": "scene",
+      "explore": [
+       {
+        "id": "house",
+        "concept": "place.house",
+        "meaning": "This is Grandma's house."
+       },
+       {
+        "id": "window",
+        "meaning": "My family is watching TV inside."
+       },
+       {
+        "id": "flowers",
+        "concept": "nature.flower",
+        "meaning": "Oh, Grandma's flowers are already blooming!"
+       },
+       {
+        "id": "lantern",
+        "concept": "nature.light",
+        "meaning": "The little lantern is shining."
+       },
+       {
+        "id": "tree",
+        "concept": "nature.tree",
+        "meaning": "The big tree is so tall!"
+       },
+       {
+        "id": "fence",
+        "concept": "place.garden",
+        "meaning": "Grandma's garden is so big!"
+       },
+       {
+        "id": "bush",
+        "meaning": "What is in the bush?",
+        "goal": true
+       }
+      ],
+      "event_after": 3
      },
      {
       "id": "whisper_hello",
@@ -4583,6 +4620,41 @@
      "phrase.dont_be_scared"
     ],
     "lines": {
+     "light_falls.house": {
+      "text": "ဒါ ဖွားဖွားရဲ့ အိမ်",
+      "support": "This is Grandma's house.",
+      "status": "draft"
+     },
+     "light_falls.window": {
+      "text": "အိမ်ထဲမှာ မိသားစု တီဗီ ကြည့်နေကြတယ်",
+      "support": "My family is watching TV inside.",
+      "status": "draft"
+     },
+     "light_falls.flowers": {
+      "text": "ဖွားဖွားရဲ့ ပန်းတွေ ပွင့်နေပြီ",
+      "support": "Oh, Grandma's flowers are already blooming!",
+      "status": "draft"
+     },
+     "light_falls.lantern": {
+      "text": "မီးအိမ်လေး လင်းနေတယ်",
+      "support": "The little lantern is shining.",
+      "status": "draft"
+     },
+     "light_falls.tree": {
+      "text": "သစ်ပင်ကြီးက အရမ်းမြင့်တယ်",
+      "support": "The big tree is so tall!",
+      "status": "draft"
+     },
+     "light_falls.fence": {
+      "text": "ဖွားဖွားရဲ့ ခြံက ကျယ်တယ်",
+      "support": "Grandma's garden is so big!",
+      "status": "draft"
+     },
+     "light_falls.bush": {
+      "text": "ချုံထဲမှာ ဘာရှိလဲ",
+      "support": "What is in the bush?",
+      "status": "draft"
+     },
      "whisper_hello": {
       "text": "မင်္ဂလာပါ...",
       "status": "draft"
