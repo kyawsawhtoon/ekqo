@@ -118,7 +118,8 @@ export const Step = z.discriminatedUnion("type", [
       id, concept: conceptId.optional(), meaning: z.string(),
       goal: z.boolean().optional(),               // looking at it ends the scene (after the event)
     }).strict()).optional(),
-    /** How many things the child looks at before the scene's event happens (the light falls). */
+    /** How many things the child looks at before the scene's event happens (the light falls);
+     *  all of them (but the goal) when left out. */
     event_after: z.number().int().min(0).optional(),
   }).strict(),
   z.object({
@@ -291,6 +292,10 @@ export const Line = z.object({
   /** What each tap answer means in the support language, in the same order as tap. The hint
    *  shows and says it, so the child learns how to say every choice, right or wrong. */
   tap_support: z.array(z.string()).optional(),
+  /** Wrong tap choices that fit the question (instead of a word picked from the quest), with
+   *  their meanings in wrong_support, in the same order. */
+  wrong: z.array(z.string()).optional(),
+  wrong_support: z.array(z.string()).optional(),
   accept_from_pattern: z.boolean().optional(),
   /** Reviewed alternatives for the text or prompt, played at random (the line bank). */
   variants: z.array(z.object({

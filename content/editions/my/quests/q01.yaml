@@ -7,6 +7,9 @@ quest: q01
 say: [greet.hello, word.name, ans.yes, ans.no, phrase.come_to_my_house, phrase.sleep_there]
 hear: [q.who, nature.light, sky.star, time.night, place.garden, phrase.dont_be_scared]
 lines:
+  # The light falls (narrated), and what the child thinks after it.
+  light_falls:         { text: "ဖွားဖွားအိမ်မှာ ပထမဆုံးည။ ကောင်းကင်ကနေ အလင်းတစ်ခု ခြံထဲကို ကျလာတယ်။", support: "The first night at Grandma's. A light falls from the sky into the garden!", status: draft }
+  light_falls.after_event: { text: "ချုံထဲကို တစ်ခုခု ကျသွားတယ်။ သွားကြည့်ရအောင်", support: "Something fell into the bush! Let's go and look.", status: draft }
   # Exploring Grandma's garden (the child speaks). Drafts for a native speaker to check.
   light_falls.house:   { text: "ဒါ ဖွားဖွားရဲ့ အိမ်", support: "This is Grandma's house.", status: draft }
   light_falls.window:  { text: "အိမ်ထဲမှာ မိသားစု တီဗီ ကြည့်နေကြတယ်", support: "My family is watching TV inside.", status: draft }
@@ -17,7 +20,8 @@ lines:
   light_falls.bush:    { text: "ချုံထဲမှာ ဘာရှိလဲ", support: "What is in the bush?", status: draft }
   whisper_hello:  { text: "မင်္ဂလာပါ...", status: draft }
   who:            { text: "ဘယ်သူလဲ", status: draft }
-  say_hello:      { accept: [မင်္ဂလာပါ], status: draft }
+  # Kyaw's playtest (1 Dec): wrong answers must fit the question, so each has its own.
+  say_hello:      { accept: [မင်္ဂလာပါ], wrong: [တာ့တာ], wrong_support: [Bye], status: draft }
   # ekqo_name and ask_name are generated from pat.my_name_is / pat.whats_your_name
   say_name:       { accept_from_pattern: true, status: draft }
   dont_be_scared: { text: "မကြောက်နဲ့", status: draft }
@@ -30,8 +34,8 @@ lines:
     status: draft
     note: "Kyaw (21 Nov): the answers are ကြောက်တယ် / မကြောက်ဘူး, so those are the tap choices. ဟုတ်ကဲ့ / မဟုတ်ဘူး are still accepted when spoken."
   fell_from_sky:  { text: "ကောင်းကင်ပေါ်က ကျလာတာ... ကြယ်တွေဆီက...", support: "I fell from the sky... from the stars...", status: draft }
-  say_not_star:   { prompt: "ကြယ်လား", support: "Are you a star too?", accept: [မဟုတ်ဘူး], status: draft }
-  say_your_garden: { prompt: "ဒါ မင်းခြံလား", support: "Is this your garden?", accept: [ဟုတ်ကဲ့], status: draft }
+  say_not_star:   { prompt: "ကြယ်လား", support: "Are you a star too?", accept: [မဟုတ်ဘူး], wrong: [ဟုတ်ကဲ့], wrong_support: ["Yes"], status: draft }
+  say_your_garden: { prompt: "ဒါ မင်းခြံလား", support: "Is this your garden?", accept: [ဟုတ်ကဲ့], wrong: [မဟုတ်ဘူး], wrong_support: ["No"], status: draft }
   sleepy:         { text: "အိပ်ချင်တယ်...", support: "I'm sleepy...", status: draft }
-  say_come_home:  { accept: [အိမ်ကို လိုက်ခဲ့], status: draft }
-  say_sleep_there: { accept: [အဲဒီမှာ အိပ်လို့ရတယ်], status: draft }
+  say_come_home:  { accept: [အိမ်ကို လိုက်ခဲ့], wrong: [ကစားရအောင်], wrong_support: ["Let's play!"], status: draft }
+  say_sleep_there: { accept: [အဲဒီမှာ အိပ်လို့ရတယ်], wrong: [ထမင်းစားရအောင်], wrong_support: ["Let's eat!"], status: draft }

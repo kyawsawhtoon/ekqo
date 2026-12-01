@@ -183,6 +183,8 @@ namespace Ekqo.Core.Content
         public List<string> Accept = new List<string>();
         public List<string> Tap = new List<string>();   // tap choices, when they differ from the lexicon words
         public List<string> TapSupport = new List<string>();   // what each tap choice means, for the hint
+        public List<string> Wrong = new List<string>();        // wrong tap choices that fit the question
+        public List<string> WrongSupport = new List<string>();
         public bool AcceptFromPattern;
         public List<LineVariant> Variants = new List<LineVariant>();
         public int? LiveUntilVariants;

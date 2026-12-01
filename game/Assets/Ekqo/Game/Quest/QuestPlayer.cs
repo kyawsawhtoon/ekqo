@@ -267,13 +267,27 @@ namespace Ekqo.Game
             yield return WaitNext();
         }
 
-        /// <summary>The light falls into the bush: the camera looks at it, then comes back to the child.</summary>
+        /// <summary>
+        /// The light falls into the bush: the camera looks at it, and a narrator tells it in
+        /// Burmese (the caption shows the Burmese and the English), then in English.
+        /// </summary>
         private IEnumerator LightFalls(Step step)
         {
             yield return PanCamera(_focus);
-            var caption = Text(LineText.CleanMeaning(step.Meaning), "caption");
+            var line = _text.EditionLine(_quest.Id, step.Id);
+            var burmese = line?.Text ?? "";
+            var english = line?.Support ?? LineText.CleanMeaning(step.Meaning);
+            var caption = new VisualElement { pickingMode = PickingMode.Ignore };
+            caption.AddToClassList("caption");
+            if (burmese.Length > 0)
+            {
+                var text = new MixedText(font, "caption__text");
+                text.SetText(burmese);
+                caption.Add(text);
+            }
+            caption.Add(Text(english, "caption__support", burmese.Length > 0 ? "hint" : "caption__support--only"));
             _ui.Add(caption);
-            yield return new WaitForSeconds(0.6f);
+            yield return new WaitForSeconds(0.4f);
             yield return null;
             var rb = _root.worldBound;
             var target = _bush.worldBound.center;
@@ -286,31 +300,32 @@ namespace Ekqo.Game
                 yield return null;
             }
             _fall.Progress = -1;
-            yield return English(caption.text);
+            if (burmese.Length > 0) yield return Speak("narrator", null, burmese);
+            yield return English(english);
             yield return new WaitForSeconds(0.6f);
             caption.RemoveFromHierarchy();
         }
 
         // ---------- exploring Grandma's garden ----------
-        // Kyaw's playtest (1 Dec): the player walks with W A S D (or taps the ground on a tablet)
-        // and clicks things to look at them. Nothing walks the child anywhere by itself.
+        // Kyaw's playtest (1 Dec): the player walks only with W A S D (or the arrow pad on a
+        // tablet) and clicks things to look at them. Nothing walks the child by itself.
 
         /// <summary>Said and shown while exploring (tools/pipeline records them too).</summary>
         public const string ExploreTitle = "Explore Grandma's garden!";
         public const string ExploreKeys = "Walk with W A S D. Click a sparkle to look at it.";
-        public const string ExploreTouch = "Tap to walk. Tap a sparkle to look at it.";
+        public const string ExplorePad = "Walk with the arrows. Tap a sparkle to look at it.";
         public const string WalkCloser = "Walk closer to look at it.";
-        public const string GoToBush = "Something fell into the bush! Go and look.";
 
         private Vector2Int? _tapped;
-        private bool _tappedByTouch;
+        private Vector2Int _padDirection;
 
         /// <summary>True on a device with a keyboard and no touch screen (a computer).</summary>
         private static bool UsesKeys => UnityEngine.InputSystem.Keyboard.current != null && UnityEngine.InputSystem.Touchscreen.current == null;
 
-        /// <summary>The way the W A S D (or arrow) keys point, or zero.</summary>
-        private static Vector2Int KeyDirection()
+        /// <summary>The way the W A S D (or arrow) keys or the on-screen arrows point, or zero.</summary>
+        private Vector2Int KeyDirection()
         {
+            if (_padDirection != Vector2Int.zero) return _padDirection;
             var k = UnityEngine.InputSystem.Keyboard.current;
             if (k == null) return Vector2Int.zero;
             if (k.wKey.isPressed || k.upArrowKey.isPressed) return new Vector2Int(0, -1);     // rows go down
@@ -318,6 +333,32 @@ namespace Ekqo.Game
             if (k.aKey.isPressed || k.leftArrowKey.isPressed) return Vector2Int.left;
             if (k.dKey.isPressed || k.rightArrowKey.isPressed) return Vector2Int.right;
             return Vector2Int.zero;
+        }
+
+        /// <summary>Four arrow buttons for touch screens, held down to walk.</summary>
+        private VisualElement ArrowPad()
+        {
+            var pad = new VisualElement { pickingMode = PickingMode.Ignore };
+            pad.AddToClassList("pad");
+            void Arrow(string modifier, float angle, Vector2Int dir)
+            {
+                var b = new VisualElement();
+                b.AddToClassList("pad__arrow");
+                b.AddToClassList(modifier);
+                var icon = new IconView(IconView.Kind.Next) { pickingMode = PickingMode.Ignore };
+                icon.AddToClassList("pad__icon");
+                icon.style.rotate = new Rotate(new Angle(angle, AngleUnit.Degree));
+                b.Add(icon);
+                b.RegisterCallback<PointerDownEvent>(e => { _padDirection = dir; b.CapturePointer(e.pointerId); e.StopPropagation(); });
+                b.RegisterCallback<PointerUpEvent>(e => { if (_padDirection == dir) _padDirection = Vector2Int.zero; b.ReleasePointer(e.pointerId); });
+                b.RegisterCallback<PointerCancelEvent>(_ => _padDirection = Vector2Int.zero);
+                pad.Add(b);
+            }
+            Arrow("pad__arrow--up", -90, new Vector2Int(0, -1));
+            Arrow("pad__arrow--left", 180, Vector2Int.left);
+            Arrow("pad__arrow--right", 0, Vector2Int.right);
+            Arrow("pad__arrow--down", 90, new Vector2Int(0, 1));
+            return pad;
         }
 
         private IEnumerator Explore(Step step)
@@ -339,50 +380,70 @@ namespace Ekqo.Game
                 sparkles[t.Id] = spark;
             }
             foreach (var t in list) if (t != goal) Sparkle(t);
-            var eventAfter = Mathf.Min(step.EventAfter ?? 3, list.Count(t => t != goal));
+            var others = list.Count(t => t != goal);
+            var eventAfter = Mathf.Min(step.EventAfter ?? others, others);   // all of them unless the content says fewer
             var seen = new HashSet<string>();
             var eventDone = false;
+            string lookingAt = null;   // the thing whose line is in the dialogue box
 
-            var help = UsesKeys ? ExploreKeys : ExploreTouch;
+            var help = UsesKeys ? ExploreKeys : ExplorePad;
             var instruction = SetInstruction(ExploreTitle, help);
             var taps = new VisualElement { pickingMode = PickingMode.Position };
             taps.AddToClassList("layer");
-            taps.RegisterCallback<PointerDownEvent>(e =>
-            {
-                _tapped = TileAtScreen(e.position);
-                _tappedByTouch = e.pointerType == UnityEngine.UIElements.PointerType.touch || !UsesKeys;
-            });
+            taps.RegisterCallback<PointerDownEvent>(e => _tapped = TileAtScreen(e.position));
             _ui.Insert(0, taps);
+            _padDirection = Vector2Int.zero;
+            if (!UsesKeys) _ui.Add(ArrowPad());
             _tapped = null;
             yield return English(ExploreTitle);
             yield return English(help);
+
+            void PutAway()
+            {
+                // The dialogue box goes away when the player walks off or clicks elsewhere.
+                if (lookingAt == null) return;
+                lookingAt = null;
+                _bubble.AddToClassList("hidden");
+                ShowHear(false);
+                _hearAgain = null;
+            }
 
             while (true)
             {
                 foreach (var kv in sparkles)
                     kv.Value.Nudge = new Vector2(0, Mathf.Round(Mathf.Sin(_time * 4 + kv.Key.Length) * 2));
 
-                // The light falls after the first few things.
+                // The light falls once everything (but the bush) has been looked at.
                 if (!eventDone && seen.Count >= eventAfter)
                 {
                     eventDone = true;
                     yield return new WaitForSeconds(0.6f);
-                    _bubble.AddToClassList("hidden");
-                    ShowHear(false);
+                    PutAway();
                     instruction.RemoveFromHierarchy();
+                    _padDirection = Vector2Int.zero;
                     yield return LightFalls(step);
                     yield return PanCamera(ChildCentre());
-                    if (goal != null) Sparkle(goal);
-                    instruction = SetInstruction(GoToBush, null);
-                    _tapped = null;
-                    yield return English(GoToBush);
                     if (goal == null) yield break;
+                    Sparkle(goal);
+                    var after = _text.EditionLine(_quest.Id, $"{step.Id}.after_event");
+                    if (after != null)
+                    {
+                        ShowBubbleAs(_text.PlayerName, after.Text, after.Support);
+                        lookingAt = "after_event";
+                        _hearAgain = () => Speak("child", null, after.Text);
+                        ShowHear(true);
+                        yield return Speak("child", null, after.Text);
+                        yield return English(after.Support);
+                    }
+                    instruction = SetInstruction(ExploreTitle, help);
+                    _tapped = null;
                 }
 
-                // Walking with the keys, one tile at a time while a key is held.
+                // Walking: one tile at a time while a key (or an arrow) is held.
                 var dir = KeyDirection();
                 if (dir != Vector2Int.zero)
                 {
+                    PutAway();
                     var next = TileOf(_child.Pos) + dir;
                     if (CanWalk(next)) yield return WalkTo(new HashSet<Vector2Int> { next }, true);
                     else { Face(dir); yield return null; }
@@ -391,33 +452,24 @@ namespace Ekqo.Game
 
                 if (_tapped == null) { yield return null; continue; }
                 var tap = _tapped.Value;
-                var touch = _tappedByTouch;
                 _tapped = null;
 
+                // A click only looks at things; it never walks.
                 var thing = list.FirstOrDefault(t => (t != goal || eventDone) && IsOn(tap, t, things[t.Id]));
-                if (thing == null)
-                {
-                    // On a tablet, tapping the ground walks there.
-                    if (touch && CanWalk(tap)) yield return WalkTo(new HashSet<Vector2Int> { tap }, false);
-                    continue;
-                }
+                PutAway();
+                if (thing == null) continue;
                 var tiles = Footprint(thing, things[thing.Id]);
-                if (!Near(tiles))
-                {
-                    if (!touch) { yield return Note(WalkCloser); continue; }
-                    // On a tablet there are no keys: walk up to it.
-                    var arrived = new bool[1];
-                    yield return WalkTo(NearTiles(tiles), false, arrived);
-                    if (!arrived[0]) continue;
-                }
+                if (!Near(tiles)) { yield return Note(WalkCloser); continue; }
                 FaceTowards(tiles);
                 if (sparkles.TryGetValue(thing.Id, out var sp)) { _world.Unplace(sp); sparkles.Remove(thing.Id); }
+                lookingAt = thing.Id;
                 yield return LookAt(step, thing);
                 if (thing == goal) break;
                 seen.Add(thing.Id);
             }
             foreach (var sp in sparkles.Values) _world.Unplace(sp);
             _tapped = null;
+            _padDirection = Vector2Int.zero;
             yield return new WaitForSeconds(0.5f);
         }
 
@@ -459,19 +511,6 @@ namespace Ekqo.Game
         {
             var c = TileOf(_child.Pos);
             return tiles.Any(t => Mathf.Abs(t.x - c.x) <= 2 && Mathf.Abs(t.y - c.y) <= 2 && (Mathf.Abs(t.x - c.x) + Mathf.Abs(t.y - c.y)) <= 2);
-        }
-
-        private HashSet<Vector2Int> NearTiles(List<Vector2Int> tiles)
-        {
-            var set = new HashSet<Vector2Int>();
-            foreach (var t in tiles)
-                for (var dx = -2; dx <= 2; dx++)
-                    for (var dy = -2; dy <= 2; dy++)
-                    {
-                        var n = t + new Vector2Int(dx, dy);
-                        if (Mathf.Abs(dx) + Mathf.Abs(dy) <= 2 && CanWalk(n)) set.Add(n);
-                    }
-            return set;
         }
 
         /// <summary>Turns the child towards the nearest tile of a thing.</summary>
@@ -597,7 +636,10 @@ namespace Ekqo.Game
             var word = _text.Word(target);
             ShowBubble("ekqo", word, $"Tap the picture: {_text.Gloss(target)}");
             SetInstruction(instruction, null);
-            var sides = ChoiceColumns();
+            // One row in the middle, so nothing overlaps the dialogue box or the buttons.
+            var row = new VisualElement { pickingMode = PickingMode.Ignore };
+            row.AddToClassList("choices-row");
+            _ui.Add(row);
             var cards = new Dictionary<string, VisualElement>();
             string picked = null;
             foreach (var c in choices.Distinct())
@@ -609,7 +651,7 @@ namespace Ekqo.Game
                 card.Add(pic);
                 var concept = c;
                 card.RegisterCallback<ClickEvent>(_ => picked = concept);
-                sides[cards.Count % 2].Add(card);
+                row.Add(card);
                 cards[c] = card;
             }
             yield return Speak("ekqo", $"word/{target}", word);
@@ -681,6 +723,7 @@ namespace Ekqo.Game
             var cards = new Dictionary<TapOption, VisualElement>();
             var meanings = new Dictionary<TapOption, Label>();
             TapOption picked = null, answer = null;
+            var hinted = false;
             foreach (var o in options)
             {
                 var card = new VisualElement();
@@ -701,15 +744,26 @@ namespace Ekqo.Game
                 meanings[o] = meaning;
                 var option = o;
                 card.RegisterCallback<ClickEvent>(_ => picked = option);
+                // Every answer has its own hint light: what it means, and how to say it.
+                var bulb = new VisualElement();
+                bulb.AddToClassList("card__hint");
+                var bulbIcon = new IconView(IconView.Kind.Hint) { pickingMode = PickingMode.Ignore };
+                bulbIcon.AddToClassList("card__hint-icon");
+                bulb.Add(bulbIcon);
+                bulb.RegisterCallback<ClickEvent>(evt =>
+                {
+                    evt.StopPropagation();   // a hint is not an answer
+                    hinted = true;
+                    StopHint();
+                    _hintRoutine = StartCoroutine(HowToSay(new List<TapOption> { option }, cards, meanings));
+                });
+                card.Add(bulb);
                 sides[cards.Count % 2].Add(card);
                 cards[o] = card;
             }
 
-            // Hint (Q1 ability hint_glow): Ekqo lights up each answer in turn, says what it
-            // means and how to say it, right and wrong ones alike, so the child can answer
-            // in their own words.
-            var hinted = false;
-            ShowHint(() => { hinted = true; return HowToSay(options, cards, meanings); });
+            // Hint (Q1 ability hint_glow): the light on each answer card says what it means and
+            // how to say it, right and wrong ones alike, so the child can answer in their own words.
 
             while (true)
             {
@@ -740,15 +794,15 @@ namespace Ekqo.Game
 
         /// <summary>Said and shown at the first question (tools/pipeline records them too).</summary>
         public const string AskTitle = "Your turn! Answer Ekqo.";
-        public const string AskHelp = "Say your answer out loud, then tap it. Not sure how to say it? Tap the light.";
+        public const string AskHelp = "Say your answer out loud, then tap it. Not sure how to say it? Tap the light on an answer.";
 
-        /// <summary>The hint: each answer lights up in turn, with its meaning in English and then in Burmese.</summary>
+        /// <summary>The hint for answers: each one lights up, with its meaning in English and then in Burmese.</summary>
         private IEnumerator HowToSay(List<TapOption> options, Dictionary<TapOption, VisualElement> cards, Dictionary<TapOption, Label> meanings)
         {
             _ekqo.TargetGlow = Mathf.Max(_ekqo.TargetGlow, 0.8f);
-            foreach (var m in meanings.Values) m.RemoveFromClassList("hidden");
             foreach (var o in options)
             {
+                meanings[o].RemoveFromClassList("hidden");
                 cards[o].AddToClassList("card--glow");
                 yield return English(SpokenSupport(o));
                 yield return Speak("ekqo", o.Concept != null ? $"word/{o.Concept}" : null, o.Text);

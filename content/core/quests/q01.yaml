@@ -18,11 +18,11 @@ steps:
   # Kyaw's playtest (21 Nov): each word is taught right before the moment that needs it,
   # yes and no come from Ekqo's own questions, and bedtime is taking Ekqo home, not bye.
   # Kyaw's playtest (1 Dec): the child walks around the garden and looks at things first,
-  # saying a little about each; the light falls after three, and the child goes to the bush.
+  # saying a little about each; the light falls once all of them are seen, then the child
+  # goes to the bush. The scene's own line (narrated) and "<step>.after_event" are in the edition.
   - id: light_falls
     type: scene
     meaning: "First night of the visit. A light falls into Grandma's garden."
-    event_after: 3
     explore:
       - { id: house,   concept: place.house,   meaning: "This is Grandma's house." }
       - { id: window,  meaning: "My family is watching TV inside." }

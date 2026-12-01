@@ -93,6 +93,7 @@ export function collectClips(bundle: Bundle): Clip[] {
         const ex = step.expects ?? {};
         const answers: (string | null | undefined)[] = [
           ...(line?.tap ?? []),
+          ...(line?.wrong ?? []),
           ...(ex.any_of ?? []).map((c: string) => lexicon.get(c)),
           ...(ex.concepts ?? []).map((c: string) => lexicon.get(c)),
           ...(line?.accept ?? []),
@@ -105,6 +106,9 @@ export function collectClips(bundle: Bundle): Clip[] {
       } else if (step.type === "scene") {
         // What the child says about each thing in the garden.
         for (const t of step.explore ?? []) add("child", eq.lines?.[`${step.id}.${t.id}`]?.text);
+        add("child", eq.lines?.[`${step.id}.after_event`]?.text);
+        // The scene's caption is read by a narrator (the plain edition voice).
+        add("narrator", line?.text);
       }
     }
   }
@@ -120,11 +124,10 @@ export const ENGLISH = "en";
 export const ENGLISH_UI = [
   "Explore Grandma's garden!",
   "Walk with W A S D. Click a sparkle to look at it.",
-  "Tap to walk. Tap a sparkle to look at it.",
+  "Walk with the arrows. Tap a sparkle to look at it.",
   "Walk closer to look at it.",
-  "Something fell into the bush! Go and look.",
-  "Your turn! Answer Ekqo.",
-  "Say your answer out loud, then tap it. Not sure how to say it? Tap the light.",
+    "Your turn! Answer Ekqo.",
+  "Say your answer out loud, then tap it. Not sure how to say it? Tap the light on an answer.",
   "About Ekqo",
   "You got the word book!",
   "New power!",
@@ -167,13 +170,15 @@ export function collectEnglish(bundle: Bundle): Clip[] {
     for (const step of quest.steps as any[]) {
       const line = eq.lines?.[step.id];
       if (step.type === "scene") {
-        add(cleanMeaning(step.meaning));
+        add(line?.support ?? cleanMeaning(step.meaning));
         for (const t of step.explore ?? []) add(eq.lines?.[`${step.id}.${t.id}`]?.support ?? t.meaning);
+        add(eq.lines?.[`${step.id}.after_event`]?.support);
       }
       else if (step.type === "line") add(line?.support ?? cleanMeaning(step.meaning));
       else if (step.type === "say" || step.type === "use" || step.type === "conversation") {
         if (line?.prompt) add(line.support);
         for (const t of line?.tap_support ?? []) add(t);
+        for (const t of line?.wrong_support ?? []) add(t);
       } else if (step.type === "discover") add(discoveries.get(step.discovery)?.meaning ?? step.discovery);
       else if (step.type === "reward") {
         for (const a of step.abilities ?? []) add(abilities.get(a)?.meaning ?? a);

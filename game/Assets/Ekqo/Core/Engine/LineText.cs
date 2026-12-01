@@ -169,7 +169,15 @@ namespace Ekqo.Core.Engine
             else if (line?.Accept?.Count > 0)
                 Add(options, line.Accept[0], ConceptOf(line.Accept[0]), true, ConceptOf(line.Accept[0]) != null ? Gloss(ConceptOf(line.Accept[0])) : "");
 
-            if (options.Count(o => o.Correct) == 1 && options.Count == 1)
+            if (line?.Wrong?.Count > 0)
+                for (var i = 0; i < line.Wrong.Count; i++)
+                {
+                    var w = line.Wrong[i];
+                    var c = ConceptOf(w);
+                    var meaning = line.WrongSupport != null && i < line.WrongSupport.Count ? line.WrongSupport[i] : c != null ? Gloss(c) : "";
+                    Add(options, w, c, false, meaning);
+                }
+            else if (options.Count(o => o.Correct) == 1 && options.Count == 1)
             {
                 var d = Distractor(questId, step, expected);
                 if (d != null) Add(options, Word(d), d, false, Gloss(d));
