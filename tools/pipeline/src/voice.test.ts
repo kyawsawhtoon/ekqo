@@ -16,7 +16,7 @@ const bundlePath = "../../build/content/my/bundle.json";
 if (existsSync(bundlePath)) {
   const clips = collectClips(JSON.parse(readFileSync(bundlePath, "utf8")));
   const texts = new Set(clips.map((c) => c.text));
-  for (const t of ["ဘယ်သူလဲ", "ဖွားဖွားရဲ့ ပန်းတွေ ပွင့်နေပြီ", "ချုံထဲမှာ ဘာရှိလဲ", "တာ့တာ", "ကစားရအောင်", "မင်္ဂလာပါ", "ကြောက်လား", "ကြောက်တယ်", "မကြောက်ဘူး", "နာမည် Ekqo ပါ", "အိမ်ကို လိုက်ခဲ့"])
+  for (const t of ["ဘယ်သူလဲ", "ဖွားဖွားရဲ့ ပန်းတွေ ပွင့်နေပြီ", "ချုံထဲမှာ ဘာရှိလဲ", "တာ့တာ", "ကစားရအောင်", "မင်္ဂလာပါ", "ကြောက်လား", "ကြောက်တယ်", "မကြောက်ဘူး", "နာမည် အက်ကို ပါ", "မင်းကကော ကြယ်လား", "အိမ်ကို လိုက်ခဲ့"])
     assert.ok(texts.has(t), `missing clip for ${t}`);
   assert.ok(![...texts].some((t) => t.includes("{")), "no unfilled slots");
   console.log(`voice: ${clips.length} clips collected from the my bundle`);

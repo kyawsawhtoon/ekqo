@@ -48,7 +48,7 @@ profile_options:
   ask_player_gender: optional   # covers ကျွန်တော် / ကျွန်မ where a pronoun can't be left out
 
 names:
-  ekqo:         { text: "Ekqo", status: draft, note: "[Decide] keep Latin 'Ekqo' or give a Burmese-script spelling" }
+  ekqo:         { text: "အက်ကို", roman: "Ekqo", status: draft, note: "Kyaw (2 Dec): said as အက်ကို in Burmese" }
   grandma:      { text: ဖွားဖွား, roman: "Phwa Phwa" }
   grandpa:      { text: ဖိုးဖိုး, roman: "Pho Pho" }
   parent:       { text: { female: မေမေ, male: ဖေဖေ }, status: draft, note: "What the child calls them; chosen at profile setup" }
