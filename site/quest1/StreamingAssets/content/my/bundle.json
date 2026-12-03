@@ -1,6 +1,6 @@
 {
  "schema": "ekqo.bundle/1",
- "version": "1a697cee7ea1",
+ "version": "91e509541017",
  "core": {
   "world": {
    "schema": "ekqo.world/1",
@@ -3851,9 +3851,10 @@
    },
    "names": {
     "ekqo": {
-     "text": "Ekqo",
+     "text": "အက်ကို",
+     "roman": "Ekqo",
      "status": "draft",
-     "note": "[Decide] keep Latin 'Ekqo' or give a Burmese-script spelling"
+     "note": "Kyaw (2 Dec): said as အက်ကို in Burmese"
     },
     "grandma": {
      "text": "ဖွားဖွား",
@@ -4718,7 +4719,7 @@
       "status": "draft"
      },
      "say_not_star": {
-      "prompt": "ကြယ်လား",
+      "prompt": "မင်းကကော ကြယ်လား",
       "support": "Are you a star too?",
       "accept": [
        "မဟုတ်ဘူး"
