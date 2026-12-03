@@ -30,7 +30,8 @@ namespace Ekqo.Game
         [SerializeField] private string editorPlayerName = "Su";
 
         private const string SaveKey = "ekqo.save.v1";
-        private const string HintsKey = "ekqo.hints";
+        private const string HintsKey = "ekqo.hints";          // English text on screen
+        private const string VoiceHintsKey = "ekqo.hints.voice";   // English read aloud
 
 #if UNITY_WEBGL && !UNITY_EDITOR
         [DllImport("__Internal")] private static extern string EkqoPage_GetPlayerName();
@@ -45,7 +46,8 @@ namespace Ekqo.Game
         private VoiceService _voice;
         private string _locale;
         private string _cacheBust;
-        private bool _hints = true;
+        private bool _hints = true;        // English text (meanings, captions) on screen
+        private bool _voiceHints = true;   // English read aloud
         private bool _restartFresh;
         private float _time;
 
@@ -58,7 +60,7 @@ namespace Ekqo.Game
         private EkqoView _ekqo;
         private FallingLight _fall;
         private MixedText _bubbleSpeaker, _bubbleText;
-        private Label _bubbleSupport, _hintToggle, _stamp;
+        private Label _bubbleSupport, _hintToggle, _voiceToggle, _stamp;
         private bool _nextPressed;
         private Func<IEnumerator> _hearAgain;
 
@@ -82,6 +84,7 @@ namespace Ekqo.Game
         {
             BuildScreen();
             try { _hints = PlayerPrefs.GetInt(HintsKey, 1) == 1; } catch (Exception) { _hints = true; }
+            try { _voiceHints = PlayerPrefs.GetInt(VoiceHintsKey, 1) == 1; } catch (Exception) { _voiceHints = true; }
             ApplyHints();
 
             _cacheBust = Application.buildGUID;
@@ -307,59 +310,14 @@ namespace Ekqo.Game
         }
 
         // ---------- exploring Grandma's garden ----------
-        // Kyaw's playtest (1 Dec): the player walks only with W A S D (or the arrow pad on a
-        // tablet) and clicks things to look at them. Nothing walks the child by itself.
+        // Kyaw's playtests: the player taps the ground to walk and taps a thing to walk up to it
+        // and look at it. The story never walks the child by itself.
 
         /// <summary>Said and shown while exploring (tools/pipeline records them too).</summary>
         public const string ExploreTitle = "Explore Grandma's garden!";
-        public const string ExploreKeys = "Walk with W A S D. Click a sparkle to look at it.";
-        public const string ExplorePad = "Walk with the arrows. Tap a sparkle to look at it.";
-        public const string WalkCloser = "Walk closer to look at it.";
+        public const string ExploreHelp = "Tap to walk. Tap a sparkle to look at it.";
 
         private Vector2Int? _tapped;
-        private Vector2Int _padDirection;
-
-        /// <summary>True on a device with a keyboard and no touch screen (a computer).</summary>
-        private static bool UsesKeys => UnityEngine.InputSystem.Keyboard.current != null && UnityEngine.InputSystem.Touchscreen.current == null;
-
-        /// <summary>The way the W A S D (or arrow) keys or the on-screen arrows point, or zero.</summary>
-        private Vector2Int KeyDirection()
-        {
-            if (_padDirection != Vector2Int.zero) return _padDirection;
-            var k = UnityEngine.InputSystem.Keyboard.current;
-            if (k == null) return Vector2Int.zero;
-            if (k.wKey.isPressed || k.upArrowKey.isPressed) return new Vector2Int(0, -1);     // rows go down
-            if (k.sKey.isPressed || k.downArrowKey.isPressed) return new Vector2Int(0, 1);
-            if (k.aKey.isPressed || k.leftArrowKey.isPressed) return Vector2Int.left;
-            if (k.dKey.isPressed || k.rightArrowKey.isPressed) return Vector2Int.right;
-            return Vector2Int.zero;
-        }
-
-        /// <summary>Four arrow buttons for touch screens, held down to walk.</summary>
-        private VisualElement ArrowPad()
-        {
-            var pad = new VisualElement { pickingMode = PickingMode.Ignore };
-            pad.AddToClassList("pad");
-            void Arrow(string modifier, float angle, Vector2Int dir)
-            {
-                var b = new VisualElement();
-                b.AddToClassList("pad__arrow");
-                b.AddToClassList(modifier);
-                var icon = new IconView(IconView.Kind.Next) { pickingMode = PickingMode.Ignore };
-                icon.AddToClassList("pad__icon");
-                icon.style.rotate = new Rotate(new Angle(angle, AngleUnit.Degree));
-                b.Add(icon);
-                b.RegisterCallback<PointerDownEvent>(e => { _padDirection = dir; b.CapturePointer(e.pointerId); e.StopPropagation(); });
-                b.RegisterCallback<PointerUpEvent>(e => { if (_padDirection == dir) _padDirection = Vector2Int.zero; b.ReleasePointer(e.pointerId); });
-                b.RegisterCallback<PointerCancelEvent>(_ => _padDirection = Vector2Int.zero);
-                pad.Add(b);
-            }
-            Arrow("pad__arrow--up", -90, new Vector2Int(0, -1));
-            Arrow("pad__arrow--left", 180, Vector2Int.left);
-            Arrow("pad__arrow--right", 0, Vector2Int.right);
-            Arrow("pad__arrow--down", 90, new Vector2Int(0, 1));
-            return pad;
-        }
 
         private IEnumerator Explore(Step step)
         {
@@ -386,14 +344,12 @@ namespace Ekqo.Game
             var eventDone = false;
             string lookingAt = null;   // the thing whose line is in the dialogue box
 
-            var help = UsesKeys ? ExploreKeys : ExplorePad;
+            var help = ExploreHelp;
             var instruction = SetInstruction(ExploreTitle, help);
             var taps = new VisualElement { pickingMode = PickingMode.Position };
             taps.AddToClassList("layer");
             taps.RegisterCallback<PointerDownEvent>(e => _tapped = TileAtScreen(e.position));
             _ui.Insert(0, taps);
-            _padDirection = Vector2Int.zero;
-            if (!UsesKeys) _ui.Add(ArrowPad());
             _tapped = null;
             yield return English(ExploreTitle);
             yield return English(help);
@@ -420,7 +376,6 @@ namespace Ekqo.Game
                     yield return new WaitForSeconds(0.6f);
                     PutAway();
                     instruction.RemoveFromHierarchy();
-                    _padDirection = Vector2Int.zero;
                     yield return LightFalls(step);
                     yield return PanCamera(ChildCentre());
                     if (goal == null) yield break;
@@ -439,27 +394,25 @@ namespace Ekqo.Game
                     _tapped = null;
                 }
 
-                // Walking: one tile at a time while a key (or an arrow) is held.
-                var dir = KeyDirection();
-                if (dir != Vector2Int.zero)
-                {
-                    PutAway();
-                    var next = TileOf(_child.Pos) + dir;
-                    if (CanWalk(next)) yield return WalkTo(new HashSet<Vector2Int> { next }, true);
-                    else { Face(dir); yield return null; }
-                    continue;
-                }
-
                 if (_tapped == null) { yield return null; continue; }
                 var tap = _tapped.Value;
                 _tapped = null;
 
-                // A click only looks at things; it never walks.
+                // Kyaw (2 Dec): a click walks there; a click on a thing walks up to it and looks.
                 var thing = list.FirstOrDefault(t => (t != goal || eventDone) && IsOn(tap, t, things[t.Id]));
                 PutAway();
-                if (thing == null) continue;
+                if (thing == null)
+                {
+                    if (CanWalk(tap)) yield return WalkTo(new HashSet<Vector2Int> { tap }, false);
+                    continue;
+                }
                 var tiles = Footprint(thing, things[thing.Id]);
-                if (!Near(tiles)) { yield return Note(WalkCloser); continue; }
+                if (!Near(tiles))
+                {
+                    var arrived = new bool[1];
+                    yield return WalkTo(NearTiles(tiles), false, arrived);
+                    if (!arrived[0]) continue;   // the player clicked somewhere else on the way
+                }
                 FaceTowards(tiles);
                 if (sparkles.TryGetValue(thing.Id, out var sp)) { _world.Unplace(sp); sparkles.Remove(thing.Id); }
                 lookingAt = thing.Id;
@@ -469,7 +422,6 @@ namespace Ekqo.Game
             }
             foreach (var sp in sparkles.Values) _world.Unplace(sp);
             _tapped = null;
-            _padDirection = Vector2Int.zero;
             yield return new WaitForSeconds(0.5f);
         }
 
@@ -487,17 +439,6 @@ namespace Ekqo.Game
             yield return English(support);
         }
 
-        /// <summary>A short note under the instruction for a moment.</summary>
-        private IEnumerator Note(string text)
-        {
-            var note = Text(text, "note");
-            note.pickingMode = PickingMode.Ignore;
-            _ui.Add(note);
-            yield return English(text);
-            yield return new WaitForSeconds(0.8f);
-            note.RemoveFromHierarchy();
-        }
-
         /// <summary>The tiles a thing covers: the big bush covers two by two.</summary>
         private List<Vector2Int> Footprint(ExploreThing thing, Vector2Int tile) =>
             thing.Goal ? _bushTiles.ToList() : new List<Vector2Int> { tile };
@@ -511,6 +452,20 @@ namespace Ekqo.Game
         {
             var c = TileOf(_child.Pos);
             return tiles.Any(t => Mathf.Abs(t.x - c.x) <= 2 && Mathf.Abs(t.y - c.y) <= 2 && (Mathf.Abs(t.x - c.x) + Mathf.Abs(t.y - c.y)) <= 2);
+        }
+
+        /// <summary>The walkable tiles close enough to look at a thing (see Near).</summary>
+        private HashSet<Vector2Int> NearTiles(List<Vector2Int> tiles)
+        {
+            var set = new HashSet<Vector2Int>();
+            foreach (var t in tiles)
+                for (var dx = -2; dx <= 2; dx++)
+                    for (var dy = -2; dy <= 2; dy++)
+                    {
+                        var n = t + new Vector2Int(dx, dy);
+                        if (Mathf.Abs(dx) + Mathf.Abs(dy) <= 2 && CanWalk(n)) set.Add(n);
+                    }
+            return set;
         }
 
         /// <summary>Turns the child towards the nearest tile of a thing.</summary>
@@ -583,7 +538,7 @@ namespace Ekqo.Game
             var steps = 0f;
             foreach (var tile in path)
             {
-                if (!story && (_tapped != null || KeyDirection() != Vector2Int.zero)) yield break;
+                if (!story && _tapped != null) yield break;
                 var to = new Vector2(tile.x * PixelArt.Tile, tile.y * PixelArt.Tile);
                 var dir = tile - TileOf(_child.Pos);
                 var (still, step) = Face(dir);
@@ -671,10 +626,12 @@ namespace Ekqo.Game
                 while (picked == null) yield return null;
                 var choice = picked;
                 if (choice == target) break;
+                if (cards[choice].ClassListContains("card--wrong")) continue;
+                // A wrong tap dims that picture and says the word again; it doesn't light up the
+                // right one (that is what the hint is for).
                 StopHint();
                 firstTry = false;
                 cards[choice].AddToClassList("card--wrong");
-                cards[target].AddToClassList("card--glow");   // hint glow (Q1 ability)
                 yield return Speak("ekqo", $"word/{target}", word);
             }
             cards[target].RemoveFromClassList("card--glow");
@@ -771,16 +728,13 @@ namespace Ekqo.Game
                 while (picked == null) yield return null;
                 answer = picked;
                 if (answer.Correct) break;
-                // A wrong tap shows what it means, and how to say the right answer.
+                // Kyaw (2 Dec): a wrong tap must not give the answer away. It only shows (and
+                // says) what that answer means, once; the hint lights are there for help.
+                if (cards[answer].ClassListContains("card--wrong")) continue;
                 StopHint();
-                hinted = true;
                 cards[answer].AddToClassList("card--wrong");
                 meanings[answer].RemoveFromClassList("hidden");
-                var right = options.First(o => o.Correct);
-                cards[right].AddToClassList("card--glow");
-                meanings[right].RemoveFromClassList("hidden");
-                yield return English(SpokenSupport(right));
-                yield return Speak(step.Speaker, right.Concept != null ? $"word/{right.Concept}" : null, right.Text);
+                yield return English(SpokenSupport(answer));
             }
             ShowHint(null);
             foreach (var c in cards.Values) c.RemoveFromClassList("card--glow");
@@ -1017,6 +971,16 @@ namespace Ekqo.Game
                 ApplyHints();
             });
             _root.Add(_hintToggle);
+            // Kyaw (2 Dec): the English text and the English voice switch on and off separately.
+            _voiceToggle = Text("", "hint-toggle", "hint-toggle--voice");
+            _voiceToggle.RegisterCallback<ClickEvent>(_ =>
+            {
+                _voiceHints = !_voiceHints;
+                if (!_voiceHints) _voice.Stop();
+                try { PlayerPrefs.SetInt(VoiceHintsKey, _voiceHints ? 1 : 0); PlayerPrefs.Save(); } catch (Exception) { }
+                ApplyHints();
+            });
+            _root.Add(_voiceToggle);
             _stamp = Text("loading...", "stamp");
             _stamp.pickingMode = PickingMode.Ignore;
             _root.Add(_stamp);
@@ -1039,7 +1003,8 @@ namespace Ekqo.Game
         private void ApplyHints()
         {
             _root.EnableInClassList("no-hints", !_hints);
-            _hintToggle.text = _hints ? "English help: on" : "English help: off";
+            _hintToggle.text = _hints ? "English text: on" : "English text: off";
+            _voiceToggle.text = _voiceHints ? "English voice: on" : "English voice: off";
         }
 
         private void ClearUI()
@@ -1181,10 +1146,10 @@ namespace Ekqo.Game
             yield return English(support);
         }
 
-        /// <summary>Reads an English hint aloud when "English help" is on.</summary>
+        /// <summary>Reads English help aloud when "English voice" is on.</summary>
         private IEnumerator English(string text)
         {
-            if (_hints && !string.IsNullOrEmpty(text)) yield return _voice.SayEnglish(text);
+            if (_voiceHints && !string.IsNullOrEmpty(text)) yield return _voice.SayEnglish(text);
         }
 
         private IEnumerator Speak(string speaker, string key, string text)

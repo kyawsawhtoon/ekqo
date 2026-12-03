@@ -1,7 +1,7 @@
 {
     "name": "Ekqo.Game",
     "rootNamespace": "Ekqo.Game",
-    "references": ["Ekqo.Core", "Ekqo.Content", "Ekqo.Speech", "Unity.InputSystem"],
+    "references": ["Ekqo.Core", "Ekqo.Content", "Ekqo.Speech"],
     "includePlatforms": [],
     "excludePlatforms": [],
     "allowUnsafeCode": false,

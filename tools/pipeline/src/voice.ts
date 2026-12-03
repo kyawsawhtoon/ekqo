@@ -123,9 +123,7 @@ export const ENGLISH = "en";
 /** Fixed English the game says (QuestPlayer: ExploreTitle, AskTitle, CompleteTitle, PanelCard titles...). */
 export const ENGLISH_UI = [
   "Explore Grandma's garden!",
-  "Walk with W A S D. Click a sparkle to look at it.",
-  "Walk with the arrows. Tap a sparkle to look at it.",
-  "Walk closer to look at it.",
+  "Tap to walk. Tap a sparkle to look at it.",
     "Your turn! Answer Ekqo.",
   "Say your answer out loud, then tap it. Not sure how to say it? Tap the light on an answer.",
   "About Ekqo",
