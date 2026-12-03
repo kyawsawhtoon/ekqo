@@ -113,7 +113,14 @@ namespace Ekqo.Core.Content
     }
 
     /// <summary>Something in a scene the child can look at; its line is "&lt;step&gt;.&lt;id&gt;".</summary>
-    public sealed class ExploreThing { public string Id; public string Concept; public string Meaning; public bool Goal; }
+    public sealed class ExploreThing
+    {
+        public string Id; public string Concept; public string Meaning; public bool Goal;
+        public string Clue;      // "trail" or "dead_end": shown after the event, on the way to the goal
+        public string After;     // shows up once this one has been looked at
+        public string Picture;   // sprite drawn on the ground
+        public bool IsClue => !string.IsNullOrEmpty(Clue);
+    }
 
     public sealed class OnSuccess { public string Effect; }
 

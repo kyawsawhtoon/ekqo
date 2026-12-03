@@ -124,6 +124,8 @@ export const ENGLISH = "en";
 export const ENGLISH_UI = [
   "Explore Grandma's garden!",
   "Tap to walk. Tap a sparkle to look at it.",
+  "Follow the trail!",
+  "Look for clues on the ground.",
     "Your turn! Answer Ekqo.",
   "Say your answer out loud, then tap it. Not sure how to say it? Tap the light on an answer.",
   "About Ekqo",

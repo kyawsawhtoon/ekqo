@@ -23,7 +23,7 @@ if (existsSync(bundlePath)) {
   const english = collectEnglish(JSON.parse(readFileSync(bundlePath, "utf8")));
   const en = new Set(english.map((c) => c.text));
   for (const t of ["yes", "no", "flower", "tree", "house", "I'm not scared", "My name is ...", "My name is Ekqo",
-    "Are you a star too?", "My family is watching TV inside.", "Something fell into the bush! Let's go and look.", "Let's play!", "The first night at Grandma's. A light falls from the sky into the garden!", "Hello...", "Your turn! Answer Ekqo."])
+    "Are you a star too?", "My family is watching TV inside.", "Something fell! Let's go and look.", "Tiny footprints!", "Let's play!", "The first night at Grandma's. A light falls from the sky into the garden!", "Hello...", "Your turn! Answer Ekqo."])
     assert.ok(en.has(t), `missing English clip for ${t}`);
   assert.ok(english.every((c) => c.key.startsWith("en/")), "English clips use the en voice");
   console.log(`voice: ${english.length} English clips`);

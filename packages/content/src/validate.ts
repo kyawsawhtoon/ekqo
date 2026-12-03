@@ -168,6 +168,13 @@ for (const ed of existsSync(editionsDir) ? readdirSync(editionsDir) : []) {
     const stepIds = new Set<string>(q.steps.map((s) => s.id));
     // Things to explore in a scene have their lines under "<step>.<thing>".
     for (const s of q.steps) if (s.type === "scene" && s.explore?.length) stepIds.add(`${s.id}.after_event`);
+    for (const s of q.steps) if (s.type === "scene") {
+      const ids = new Set((s.explore ?? []).map((t) => t.id));
+      for (const t of s.explore ?? []) {
+        if (t.after && !ids.has(t.after)) err(`${file}#${s.id}`, `${t.id} comes after ${t.after}, which is not in explore`);
+        if (t.clue && !t.picture) err(`${file}#${s.id}`, `clue ${t.id} needs a picture`);
+      }
+    }
     for (const s of q.steps) if (s.type === "scene") for (const t of s.explore ?? []) {
       const key = `${s.id}.${t.id}`;
       stepIds.add(key);

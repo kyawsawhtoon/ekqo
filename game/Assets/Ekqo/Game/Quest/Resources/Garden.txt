@@ -29,4 +29,10 @@ xxxxxxxxxxxxxxxxxxxxxx
 @thing lantern 12 4
 @thing tree 19 5
 @thing fence 8 15
+@thing dent 6 11
+@thing drops 8 10
+@thing twigs 10 9
+@thing leaf 9 12
+@thing steps 12 9
+@thing steps2 14 9
 @thing bush 15 7

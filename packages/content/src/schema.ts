@@ -117,6 +117,11 @@ export const Step = z.discriminatedUnion("type", [
     explore: z.array(z.object({
       id, concept: conceptId.optional(), meaning: z.string(),
       goal: z.boolean().optional(),               // looking at it ends the scene (after the event)
+      /** A clue on a trail after the event (Q1: follow the trail to Ekqo). "dead_end" is a
+       *  gentle wrong turn: the child looks, and nothing new appears. */
+      clue: z.enum(["trail", "dead_end"]).optional(),
+      after: id.optional(),                       // shows up once this one has been looked at
+      picture: z.string().optional(),             // the sprite drawn on the ground (PixelArt)
     }).strict()).optional(),
     /** How many things the child looks at before the scene's event happens (the light falls);
      *  all of them (but the goal) when left out. */
