@@ -389,7 +389,7 @@ namespace Ekqo.Game
     /// <summary>Small icons for buttons and reward cards.</summary>
     internal sealed class IconView : VisualElement
     {
-        public enum Kind { Next, Speaker, WordBook, Jar, Page, Hint, Gear }
+        public enum Kind { Next, Speaker, WordBook, Jar, Page, Hint, Gear, Arrow }
         private readonly Kind _kind;
         public Color Ink = new Color(0.16f, 0.12f, 0.24f);
         public float Glow;
@@ -424,6 +424,27 @@ namespace Ekqo.Game
                     p.LineTo(c + new Vector2(-s * 0.45f, s * 0.65f));
                     p.ClosePath();
                     p.Fill();
+                    break;
+                case Kind.Arrow:
+                    // Kyaw (3 Dec): a full arrow with a tail, pointing right; yellow with a dark edge.
+                    {
+                        var a = Mathf.Min(r.width, r.height) * 0.5f;
+                        p.BeginPath();
+                        p.MoveTo(c + new Vector2(-a * 0.9f, -a * 0.2f));
+                        p.LineTo(c + new Vector2(a * 0.1f, -a * 0.2f));
+                        p.LineTo(c + new Vector2(a * 0.1f, -a * 0.55f));
+                        p.LineTo(c + new Vector2(a * 0.9f, 0));
+                        p.LineTo(c + new Vector2(a * 0.1f, a * 0.55f));
+                        p.LineTo(c + new Vector2(a * 0.1f, a * 0.2f));
+                        p.LineTo(c + new Vector2(-a * 0.9f, a * 0.2f));
+                        p.ClosePath();
+                        p.fillColor = new Color(1f, 0.886f, 0.478f);
+                        p.Fill();
+                        p.strokeColor = Ink;
+                        p.lineWidth = 4;
+                        p.lineJoin = LineJoin.Miter;
+                        p.Stroke();
+                    }
                     break;
                 case Kind.Speaker:
                     p.fillColor = Ink;
