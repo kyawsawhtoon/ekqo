@@ -32,6 +32,7 @@ namespace Ekqo.Game
         private const string SaveKey = "ekqo.save.v1";
         private const string HintsKey = "ekqo.hints";          // English text on screen
         private const string VoiceHintsKey = "ekqo.hints.voice";   // English read aloud
+        private const string ScriptKey = "ekqo.script";            // Burmese text on screen
 
 #if UNITY_WEBGL && !UNITY_EDITOR
         [DllImport("__Internal")] private static extern string EkqoPage_GetPlayerName();
@@ -48,6 +49,7 @@ namespace Ekqo.Game
         private string _cacheBust;
         private bool _hints = true;        // English text (meanings, captions) on screen
         private bool _voiceHints = true;   // English read aloud
+        private bool _script = true;       // Burmese text on screen (the Burmese voice always plays)
         private bool _restartFresh;
         private float _time;
 
@@ -60,7 +62,8 @@ namespace Ekqo.Game
         private EkqoView _ekqo;
         private FallingLight _fall;
         private MixedText _bubbleSpeaker, _bubbleText;
-        private Label _bubbleSupport, _hintToggle, _voiceToggle, _stamp;
+        private Label _bubbleSupport, _stamp, _scriptSwitch, _hintSwitch, _voiceSwitch;
+        private VisualElement _settings;
         private bool _nextPressed;
         private Func<IEnumerator> _hearAgain;
 
@@ -85,6 +88,7 @@ namespace Ekqo.Game
             BuildScreen();
             try { _hints = PlayerPrefs.GetInt(HintsKey, 1) == 1; } catch (Exception) { _hints = true; }
             try { _voiceHints = PlayerPrefs.GetInt(VoiceHintsKey, 1) == 1; } catch (Exception) { _voiceHints = true; }
+            try { _script = PlayerPrefs.GetInt(ScriptKey, 1) == 1; } catch (Exception) { _script = true; }
             ApplyHints();
 
             _cacheBust = Application.buildGUID;
@@ -151,6 +155,7 @@ namespace Ekqo.Game
                 _ekqo.Tick(_time, dt);
             }
             _world?.Layout();
+            UpdatePointers();
             _fall?.MarkDirtyRepaint();
             // Needs rise with active play only (Q1 has none unlocked yet).
             _engine?.Tick(dt);
@@ -285,6 +290,7 @@ namespace Ekqo.Game
             if (burmese.Length > 0)
             {
                 var text = new MixedText(font, "caption__text");
+                text.AddToClassList("script");
                 text.SetText(burmese);
                 caption.Add(text);
             }
@@ -327,6 +333,10 @@ namespace Ekqo.Game
             var list = step.Explore.Where(t => things.ContainsKey(t.Id)).ToList();
             var goal = list.FirstOrDefault(t => t.Goal);
             var sparkles = new Dictionary<string, PixelSprite>();
+            _sparkles = sparkles;
+            _pointers = new VisualElement { pickingMode = PickingMode.Ignore };
+            _pointers.AddToClassList("layer");
+            _ui.Add(_pointers);
             void Sparkle(ExploreThing t)
             {
                 var tile = things[t.Id];
@@ -421,8 +431,56 @@ namespace Ekqo.Game
                 seen.Add(thing.Id);
             }
             foreach (var sp in sparkles.Values) _world.Unplace(sp);
+            sparkles.Clear();
+            _sparkles = null;
+            _pointers.RemoveFromHierarchy();
+            _pointers = null;
             _tapped = null;
             yield return new WaitForSeconds(0.5f);
+        }
+
+        // Kyaw (3 Dec): an arrow at the edge of the screen points to each sparkle that is
+        // still to see and off screen.
+        private Dictionary<string, PixelSprite> _sparkles;
+        private VisualElement _pointers;
+        private readonly Dictionary<string, VisualElement> _pointerArrows = new Dictionary<string, VisualElement>();
+
+        private void UpdatePointers()
+        {
+            if (_sparkles == null || _pointers == null || _pointers.panel == null) return;
+            var w = _world.resolvedStyle.width;
+            var h = _world.resolvedStyle.height;
+            if (float.IsNaN(w) || float.IsNaN(h) || w <= 0 || h <= 0) return;
+            foreach (var kv in _pointerArrows)
+                if (!_sparkles.ContainsKey(kv.Key) || kv.Value.parent != _pointers) kv.Value.style.display = DisplayStyle.None;
+            foreach (var kv in _sparkles)
+            {
+                var p = _world.ToScreen(kv.Value.Pos + kv.Value.Size * 0.5f);
+                const float edge = 8;
+                var off = p.x < edge || p.x > w - edge || p.y < edge || p.y > h - edge;
+                if (!_pointerArrows.TryGetValue(kv.Key, out var arrow) || arrow.parent != _pointers)
+                {
+                    arrow = new VisualElement { pickingMode = PickingMode.Ignore };
+                    arrow.AddToClassList("pointer");
+                    var icon = new IconView(IconView.Kind.Next);
+                    icon.AddToClassList("pointer__icon");
+                    arrow.Add(icon);
+                    _pointers.Add(arrow);
+                    _pointerArrows[kv.Key] = arrow;
+                }
+                arrow.style.display = off ? DisplayStyle.Flex : DisplayStyle.None;
+                if (!off) continue;
+                const float margin = 50, half = 30;
+                var c = new Vector2(w / 2, h / 2);
+                var d = p - c;
+                var t = Mathf.Min(Mathf.Abs(d.x) > 0.01f ? (w / 2 - margin) / Mathf.Abs(d.x) : float.MaxValue,
+                                  Mathf.Abs(d.y) > 0.01f ? (h / 2 - margin) / Mathf.Abs(d.y) : float.MaxValue);
+                var at = c + d * Mathf.Min(t, 1);
+                arrow.style.left = at.x - half;
+                arrow.style.top = at.y - half;
+                var angle = Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg;   // y goes down on screen, like the UI
+                arrow[0].style.rotate = new Rotate(new Angle(angle, AngleUnit.Degree));
+            }
         }
 
         /// <summary>The child says something about a thing: in the dialogue box, in Burmese, then in English.</summary>
@@ -693,8 +751,17 @@ namespace Ekqo.Game
                     card.Add(pic);
                 }
                 var text = new MixedText(font, "card__text");
+                text.AddToClassList("script");
                 text.SetText(o.Text);
                 card.Add(text);
+                // With the Burmese text off, a pre-reader card shows a speaker: the hint light says it.
+                if (o.Concept == null || !PictureView.Has(o.Concept))
+                {
+                    var listen = new IconView(IconView.Kind.Speaker);
+                    listen.AddToClassList("card__listen");
+                    listen.AddToClassList("script-alt");
+                    card.Add(listen);
+                }
                 // What it means, shown by the hint (and after a wrong tap).
                 var meaning = Text(o.Support, "card__gloss", "hint", "hidden");
                 card.Add(meaning);
@@ -855,6 +922,7 @@ namespace Ekqo.Game
                 var chip = new VisualElement();
                 chip.AddToClassList("chip");
                 var w = new MixedText(font, "chip__text");
+                w.AddToClassList("script");
                 w.SetText(_text.Word(c));
                 chip.Add(w);
                 chip.Add(Text(_text.Gloss(c), "chip__gloss", "hint"));
@@ -942,6 +1010,7 @@ namespace Ekqo.Game
             _bubbleSpeaker.AddToClassList("bubble__name");
             _bubble.Add(_bubbleSpeaker);
             _bubbleText = new MixedText(font, "bubble__text");
+            _bubbleText.AddToClassList("script");
             _bubbleText.AddToClassList("bubble__line");
             _bubble.Add(_bubbleText);
             _bubbleSupport = Text("", "bubble__support", "hint");
@@ -963,24 +1032,21 @@ namespace Ekqo.Game
             _nextButton.RegisterCallback<ClickEvent>(_ => _nextPressed = true);
             _root.Add(_nextButton);
 
-            _hintToggle = Text("", "hint-toggle");
-            _hintToggle.RegisterCallback<ClickEvent>(_ =>
-            {
-                _hints = !_hints;
-                try { PlayerPrefs.SetInt(HintsKey, _hints ? 1 : 0); PlayerPrefs.Save(); } catch (Exception) { }
-                ApplyHints();
-            });
-            _root.Add(_hintToggle);
-            // Kyaw (2 Dec): the English text and the English voice switch on and off separately.
-            _voiceToggle = Text("", "hint-toggle", "hint-toggle--voice");
-            _voiceToggle.RegisterCallback<ClickEvent>(_ =>
-            {
-                _voiceHints = !_voiceHints;
-                if (!_voiceHints) _voice.Stop();
-                try { PlayerPrefs.SetInt(VoiceHintsKey, _voiceHints ? 1 : 0); PlayerPrefs.Save(); } catch (Exception) { }
-                ApplyHints();
-            });
-            _root.Add(_voiceToggle);
+            // Kyaw (3 Dec): the switches sit behind a cogwheel in the top-right corner.
+            var gear = RoundButton(IconView.Kind.Gear, "round--gear");
+            gear.RegisterCallback<ClickEvent>(_ => _settings.ToggleInClassList("hidden"));
+            _root.Add(gear);
+            _settings = new VisualElement();
+            _settings.AddToClassList("settings");
+            _settings.AddToClassList("hidden");
+            _settings.Add(Text("Settings", "settings__title"));
+            _scriptSwitch = Switch(() => { _script = !_script; Save(ScriptKey, _script); });
+            _hintSwitch = Switch(() => { _hints = !_hints; Save(HintsKey, _hints); });
+            _voiceSwitch = Switch(() => { _voiceHints = !_voiceHints; if (!_voiceHints) _voice.Stop(); Save(VoiceHintsKey, _voiceHints); });
+            var done = Text("Done", "button", "settings__done");
+            done.RegisterCallback<ClickEvent>(_ => _settings.AddToClassList("hidden"));
+            _settings.Add(done);
+            _root.Add(_settings);
             _stamp = Text("loading...", "stamp");
             _stamp.pickingMode = PickingMode.Ignore;
             _root.Add(_stamp);
@@ -1003,8 +1069,30 @@ namespace Ekqo.Game
         private void ApplyHints()
         {
             _root.EnableInClassList("no-hints", !_hints);
-            _hintToggle.text = _hints ? "English text: on" : "English text: off";
-            _voiceToggle.text = _voiceHints ? "English voice: on" : "English voice: off";
+            _root.EnableInClassList("no-script", !_script);
+            Show(_scriptSwitch, "Burmese text", _script);
+            Show(_hintSwitch, "English text", _hints);
+            Show(_voiceSwitch, "English voice", _voiceHints);
+        }
+
+        private static void Show(Label s, string name, bool on)
+        {
+            s.text = $"{name}: {(on ? "on" : "off")}";
+            s.EnableInClassList("switch--off", !on);
+        }
+
+        /// <summary>One on/off row in the settings box.</summary>
+        private Label Switch(Action flip)
+        {
+            var row = Text("", "switch");
+            row.RegisterCallback<ClickEvent>(_ => { flip(); ApplyHints(); });
+            _settings.Add(row);
+            return row;
+        }
+
+        private static void Save(string key, bool on)
+        {
+            try { PlayerPrefs.SetInt(key, on ? 1 : 0); PlayerPrefs.Save(); } catch (Exception) { }
         }
 
         private void ClearUI()

@@ -743,7 +743,23 @@ def sparkle():
     return a
 
 
+def icon_gear():
+    """The settings button: a cogwheel."""
+    import math
+    a = Art(32, 32)
+    for i in range(8):
+        ang = i * math.pi / 4
+        cx, cy = 16 + 11 * math.cos(ang), 16 + 11 * math.sin(ang)
+        a.ellipse(cx, cy, 3.2, 3.2, "a")
+    a.ellipse(16, 16, 11, 11, "a")
+    a.shade("a", "A", "F", 2)
+    a.ellipse(16, 16, 4.5, 4.5, ".")
+    a.outline("k")
+    return a
+
+
 sprite("sparkle", sparkle())
+sprite("icon_gear", icon_gear())
 sprite("icon_hint", icon_hint())
 sprite("pic_hello", pic_hello())
 sprite("pic_yes", pic_yes())
