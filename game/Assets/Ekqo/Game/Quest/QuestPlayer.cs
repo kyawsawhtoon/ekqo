@@ -271,8 +271,20 @@ namespace Ekqo.Game
                 yield return new WaitForSeconds(0.4f);
                 yield break;
             }
+            ShowEkqo(true);
             yield return LightFalls(step);
             yield return WaitNext();
+        }
+
+        /// <summary>
+        /// Kyaw (3 Dec): Ekqo stays fully hidden in the bush, with no glow and no tuft showing,
+        /// until the child looks into the bush.
+        /// </summary>
+        private void ShowEkqo(bool show)
+        {
+            var v = show ? Visibility.Visible : Visibility.Hidden;
+            _ekqo.style.visibility = v;
+            _ekqo.Halo.style.visibility = v;
         }
 
         /// <summary>
@@ -456,6 +468,7 @@ namespace Ekqo.Game
                 if (marks.TryGetValue(thing.Id, out var sp)) { _world.Unplace(sp); marks.Remove(thing.Id); }
                 targets.Remove(thing.Id);
                 lookingAt = thing.Id;
+                if (thing == goal) { ShowEkqo(true); _bush.Shake = 1; }
                 yield return LookAt(step, thing);
                 if (thing == goal) break;
                 seen.Add(thing.Id);
@@ -468,6 +481,7 @@ namespace Ekqo.Game
             _pointers.RemoveFromHierarchy();
             _pointers = null;
             _tapped = null;
+            ShowEkqo(true);
             yield return new WaitForSeconds(0.5f);
         }
 
@@ -497,7 +511,7 @@ namespace Ekqo.Game
                 {
                     arrow = new VisualElement { pickingMode = PickingMode.Ignore };
                     arrow.AddToClassList("pointer");
-                    var icon = new IconView(IconView.Kind.Next);
+                    var icon = new IconView(IconView.Kind.Arrow);
                     icon.AddToClassList("pointer__icon");
                     arrow.Add(icon);
                     _pointers.Add(arrow);
@@ -505,7 +519,7 @@ namespace Ekqo.Game
                 }
                 arrow.style.display = off ? DisplayStyle.Flex : DisplayStyle.None;
                 if (!off) continue;
-                const float margin = 50, half = 30;
+                const float margin = 50, half = 35;
                 var c = new Vector2(w / 2, h / 2);
                 var d = p - c;
                 var t = Mathf.Min(Mathf.Abs(d.x) > 0.01f ? (w / 2 - margin) / Mathf.Abs(d.x) : float.MaxValue,
@@ -514,7 +528,7 @@ namespace Ekqo.Game
                 arrow.style.left = at.x - half;
                 arrow.style.top = at.y - half;
                 var angle = Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg;   // y goes down on screen, like the UI
-                arrow[0].style.rotate = new Rotate(new Angle(angle, AngleUnit.Degree));
+                arrow.style.rotate = new Rotate(new Angle(angle, AngleUnit.Degree));
             }
         }
 
@@ -1095,6 +1109,7 @@ namespace Ekqo.Game
             _ekqo.Sleepy = false;
             _ekqo.Glow = _ekqo.TargetGlow = 0.12f;
             _ekqo.Pos = _ekqoHidden;
+            ShowEkqo(false);
             // The child starts at Grandma's door and walks out in the opening scene.
             _child.Pos = _childStart;
             _child.FaceLeft(false);
