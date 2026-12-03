@@ -18,8 +18,11 @@ steps:
   # Kyaw's playtest (21 Nov): each word is taught right before the moment that needs it,
   # yes and no come from Ekqo's own questions, and bedtime is taking Ekqo home, not bye.
   # Kyaw's playtest (1 Dec): the child walks around the garden and looks at things first,
-  # saying a little about each; the light falls once all of them are seen, then the child
-  # goes to the bush. The scene's own line (narrated) and "<step>.after_event" are in the edition.
+  # saying a little about each; the light falls once all of them are seen.
+  # Thinking moment (3 Dec, storyboard "Follow the trail"): where it lands there is only a dent
+  # in the grass. Clues the child reads from the pictures (light drops, broken twigs, tiny
+  # footprints) lead to the bushes, one after another; the leaf is a gentle dead end.
+  # The scene's own line (narrated) and "<step>.after_event" are in the edition.
   - id: light_falls
     type: scene
     meaning: "First night of the visit. A light falls into Grandma's garden."
@@ -30,7 +33,13 @@ steps:
       - { id: lantern, concept: nature.light,  meaning: "The little lantern is shining." }
       - { id: tree,    concept: nature.tree,   meaning: "The big tree is so tall!" }
       - { id: fence,   concept: place.garden,  meaning: "Grandma's garden is so big!" }
-      - { id: bush,    meaning: "What is in the bush?", goal: true }
+      - { id: dent,    clue: trail,    picture: clue_dent,  meaning: "Nothing here... only a dent in the grass." }
+      - { id: drops,   clue: trail,    picture: clue_drops, after: dent,  meaning: "Little drops of light!" }
+      - { id: twigs,   clue: trail,    picture: clue_twigs, after: drops, meaning: "These twigs are broken." }
+      - { id: leaf,    clue: dead_end, picture: clue_leaf,  after: drops, meaning: "It's just a leaf." }
+      - { id: steps,   clue: trail,    picture: clue_steps, after: twigs, meaning: "Tiny footprints!" }
+      - { id: steps2,  clue: trail,    picture: clue_steps, after: steps, meaning: "They go to the bushes!" }
+      - { id: bush,    meaning: "What is in the bush?", goal: true, after: steps2 }
   - { id: whisper_hello, type: line, speaker: ekqo, meaning: "(from under the bushes, very quietly) Hello...", concepts: [greet.hello] }
   - { id: who,          type: line, speaker: ekqo, meaning: "Who is it?", concepts: [q.who] }
   - { id: teach_hello,  type: teach, concepts: [greet.hello] }

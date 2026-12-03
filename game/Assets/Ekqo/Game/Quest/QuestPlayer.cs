@@ -32,6 +32,7 @@ namespace Ekqo.Game
         private const string SaveKey = "ekqo.save.v1";
         private const string HintsKey = "ekqo.hints";          // English text on screen
         private const string VoiceHintsKey = "ekqo.hints.voice";   // English read aloud
+        private const string ScriptKey = "ekqo.script";            // Burmese text on screen
 
 #if UNITY_WEBGL && !UNITY_EDITOR
         [DllImport("__Internal")] private static extern string EkqoPage_GetPlayerName();
@@ -48,6 +49,7 @@ namespace Ekqo.Game
         private string _cacheBust;
         private bool _hints = true;        // English text (meanings, captions) on screen
         private bool _voiceHints = true;   // English read aloud
+        private bool _script = true;       // Burmese text on screen (the Burmese voice always plays)
         private bool _restartFresh;
         private float _time;
 
@@ -60,7 +62,8 @@ namespace Ekqo.Game
         private EkqoView _ekqo;
         private FallingLight _fall;
         private MixedText _bubbleSpeaker, _bubbleText;
-        private Label _bubbleSupport, _hintToggle, _voiceToggle, _stamp;
+        private Label _bubbleSupport, _stamp, _scriptSwitch, _hintSwitch, _voiceSwitch;
+        private VisualElement _settings;
         private bool _nextPressed;
         private Func<IEnumerator> _hearAgain;
 
@@ -85,6 +88,7 @@ namespace Ekqo.Game
             BuildScreen();
             try { _hints = PlayerPrefs.GetInt(HintsKey, 1) == 1; } catch (Exception) { _hints = true; }
             try { _voiceHints = PlayerPrefs.GetInt(VoiceHintsKey, 1) == 1; } catch (Exception) { _voiceHints = true; }
+            try { _script = PlayerPrefs.GetInt(ScriptKey, 1) == 1; } catch (Exception) { _script = true; }
             ApplyHints();
 
             _cacheBust = Application.buildGUID;
@@ -151,6 +155,7 @@ namespace Ekqo.Game
                 _ekqo.Tick(_time, dt);
             }
             _world?.Layout();
+            UpdatePointers();
             _fall?.MarkDirtyRepaint();
             // Needs rise with active play only (Q1 has none unlocked yet).
             _engine?.Tick(dt);
@@ -274,9 +279,11 @@ namespace Ekqo.Game
         /// The light falls into the bush: the camera looks at it, and a narrator tells it in
         /// Burmese (the caption shows the Burmese and the English), then in English.
         /// </summary>
-        private IEnumerator LightFalls(Step step)
+        private IEnumerator LightFalls(Step step, Vector2? landing = null)
         {
-            yield return PanCamera(_focus);
+            // It lands on the grass (Q1: the dent at the start of the trail), or in the bush.
+            var spot = landing ?? _focus;
+            yield return PanCamera(spot);
             var line = _text.EditionLine(_quest.Id, step.Id);
             var burmese = line?.Text ?? "";
             var english = line?.Support ?? LineText.CleanMeaning(step.Meaning);
@@ -285,6 +292,7 @@ namespace Ekqo.Game
             if (burmese.Length > 0)
             {
                 var text = new MixedText(font, "caption__text");
+                text.AddToClassList("script");
                 text.SetText(burmese);
                 caption.Add(text);
             }
@@ -293,13 +301,13 @@ namespace Ekqo.Game
             yield return new WaitForSeconds(0.4f);
             yield return null;
             var rb = _root.worldBound;
-            var target = _bush.worldBound.center;
+            var target = landing.HasValue ? (Vector2)_world.worldBound.position + _world.ToScreen(spot) : _bush.worldBound.center;
             _fall.From = new Vector2(0.12f, -0.02f);
             _fall.To = new Vector2((target.x - rb.x) / rb.width, (target.y - rb.y) / rb.height);
             for (var t = 0f; t < 1.3f; t += Time.deltaTime * 0.55f)
             {
                 _fall.Progress = t;
-                if (t > 1 && _bush.Shake < 0.5f) { _bush.Shake = 1; _ekqo.TargetGlow = 0.25f; }
+                if (t > 1 && !landing.HasValue && _bush.Shake < 0.5f) { _bush.Shake = 1; _ekqo.TargetGlow = 0.25f; }
                 yield return null;
             }
             _fall.Progress = -1;
@@ -319,40 +327,67 @@ namespace Ekqo.Game
 
         private Vector2Int? _tapped;
 
+        public const string TrailTitle = "Follow the trail!";
+        public const string TrailHelp = "Look for clues on the ground.";
+
+        /// <summary>
+        /// Exploring Grandma's garden, in two parts. First the child looks at things (with a
+        /// sparkle) until the light falls. Then the clues: each one shows up when the one before
+        /// it has been looked at, from the dent where the light landed to the bush (the goal).
+        /// </summary>
         private IEnumerator Explore(Step step)
         {
             var map = _world.Map;
-            var things = new Dictionary<string, Vector2Int>();
-            foreach (var (id, tile) in map.Things) things[id] = tile;
-            var list = step.Explore.Where(t => things.ContainsKey(t.Id)).ToList();
+            var tiles = new Dictionary<string, Vector2Int>();
+            foreach (var (id, tile) in map.Things) tiles[id] = tile;
+            var list = step.Explore.Where(t => tiles.ContainsKey(t.Id)).ToList();
             var goal = list.FirstOrDefault(t => t.Goal);
-            var sparkles = new Dictionary<string, PixelSprite>();
-            void Sparkle(ExploreThing t)
+            var things = list.Where(t => !t.Goal && !t.IsClue).ToList();
+            var shown = new HashSet<ExploreThing>();
+            var marks = new Dictionary<string, PixelSprite>();      // sparkles over things to look at
+            var targets = new Dictionary<string, PixelSprite>();    // what the edge arrows point to
+            _sparkles = targets;
+            _pointers = new VisualElement { pickingMode = PickingMode.Ignore };
+            _pointers.AddToClassList("layer");
+            _ui.Add(_pointers);
+
+            Vector2 TileCentre(string id) => new Vector2(tiles[id].x * PixelArt.Tile + PixelArt.Tile / 2f, tiles[id].y * PixelArt.Tile + PixelArt.Tile / 2f);
+            void Reveal(ExploreThing t)
             {
-                var tile = things[t.Id];
+                if (!shown.Add(t)) return;
+                var tile = tiles[t.Id];
+                if (t.IsClue)
+                {
+                    // A clue is a picture on the ground; the glowing ones stay bright at night.
+                    var clue = new PixelSprite(t.Picture) { Pos = new Vector2(tile.x * PixelArt.Tile, tile.y * PixelArt.Tile) };
+                    if (!PixelArt.IsLit(t.Picture)) clue.style.unityBackgroundImageTintColor = Night.Character;
+                    _world.Place(clue, true);
+                    _clueSprites.Add(clue);
+                    if (t.Clue == "trail") targets[t.Id] = clue;
+                    return;
+                }
                 var spark = new PixelSprite("sparkle");
                 spark.Pos = t == goal
                     ? new Vector2(tile.x * PixelArt.Tile + 22, tile.y * PixelArt.Tile - 14)   // over the middle of the big bush
                     : new Vector2(tile.x * PixelArt.Tile + 10, tile.y * PixelArt.Tile - 12);
                 _world.Place(spark);
-                sparkles[t.Id] = spark;
+                marks[t.Id] = spark;
+                targets[t.Id] = spark;
             }
-            foreach (var t in list) if (t != goal) Sparkle(t);
-            var others = list.Count(t => t != goal);
-            var eventAfter = Mathf.Min(step.EventAfter ?? others, others);   // all of them unless the content says fewer
+            foreach (var t in things) Reveal(t);
+            var eventAfter = Mathf.Min(step.EventAfter ?? things.Count, things.Count);   // all of them unless the content says fewer
             var seen = new HashSet<string>();
             var eventDone = false;
             string lookingAt = null;   // the thing whose line is in the dialogue box
 
-            var help = ExploreHelp;
-            var instruction = SetInstruction(ExploreTitle, help);
+            var instruction = SetInstruction(ExploreTitle, ExploreHelp);
             var taps = new VisualElement { pickingMode = PickingMode.Position };
             taps.AddToClassList("layer");
             taps.RegisterCallback<PointerDownEvent>(e => _tapped = TileAtScreen(e.position));
             _ui.Insert(0, taps);
             _tapped = null;
             yield return English(ExploreTitle);
-            yield return English(help);
+            yield return English(ExploreHelp);
 
             void PutAway()
             {
@@ -366,21 +401,25 @@ namespace Ekqo.Game
 
             while (true)
             {
-                foreach (var kv in sparkles)
+                foreach (var kv in marks)
                     kv.Value.Nudge = new Vector2(0, Mathf.Round(Mathf.Sin(_time * 4 + kv.Key.Length) * 2));
 
-                // The light falls once everything (but the bush) has been looked at.
+                // The light falls once every thing has been looked at.
                 if (!eventDone && seen.Count >= eventAfter)
                 {
                     eventDone = true;
                     yield return new WaitForSeconds(0.6f);
                     PutAway();
                     instruction.RemoveFromHierarchy();
-                    yield return LightFalls(step);
+                    var first = list.Where(t => t.IsClue && t.After == null).ToList();
+                    yield return LightFalls(step, first.Count > 0 ? TileCentre(first[0].Id) : (Vector2?)null);
+                    foreach (var t in first) Reveal(t);
+                    if (first.Count == 0 && goal != null) Reveal(goal);
                     yield return PanCamera(ChildCentre());
                     if (goal == null) yield break;
-                    Sparkle(goal);
                     var after = _text.EditionLine(_quest.Id, $"{step.Id}.after_event");
+                    var hasTrail = list.Any(t => t.IsClue);
+                    instruction = hasTrail ? SetInstruction(TrailTitle, TrailHelp) : SetInstruction(ExploreTitle, ExploreHelp);
                     if (after != null)
                     {
                         ShowBubbleAs(_text.PlayerName, after.Text, after.Support);
@@ -390,7 +429,7 @@ namespace Ekqo.Game
                         yield return Speak("child", null, after.Text);
                         yield return English(after.Support);
                     }
-                    instruction = SetInstruction(ExploreTitle, help);
+                    if (hasTrail) { yield return English(TrailTitle); yield return English(TrailHelp); }
                     _tapped = null;
                 }
 
@@ -399,30 +438,84 @@ namespace Ekqo.Game
                 _tapped = null;
 
                 // Kyaw (2 Dec): a click walks there; a click on a thing walks up to it and looks.
-                var thing = list.FirstOrDefault(t => (t != goal || eventDone) && IsOn(tap, t, things[t.Id]));
+                var thing = list.FirstOrDefault(t => shown.Contains(t) && IsOn(tap, t, tiles[t.Id]));
                 PutAway();
                 if (thing == null)
                 {
                     if (CanWalk(tap)) yield return WalkTo(new HashSet<Vector2Int> { tap }, false);
                     continue;
                 }
-                var tiles = Footprint(thing, things[thing.Id]);
-                if (!Near(tiles))
+                var spots = Footprint(thing, tiles[thing.Id]);
+                if (!Near(spots))
                 {
                     var arrived = new bool[1];
-                    yield return WalkTo(NearTiles(tiles), false, arrived);
+                    yield return WalkTo(NearTiles(spots), false, arrived);
                     if (!arrived[0]) continue;   // the player clicked somewhere else on the way
                 }
-                FaceTowards(tiles);
-                if (sparkles.TryGetValue(thing.Id, out var sp)) { _world.Unplace(sp); sparkles.Remove(thing.Id); }
+                FaceTowards(spots);
+                if (marks.TryGetValue(thing.Id, out var sp)) { _world.Unplace(sp); marks.Remove(thing.Id); }
+                targets.Remove(thing.Id);
                 lookingAt = thing.Id;
                 yield return LookAt(step, thing);
                 if (thing == goal) break;
                 seen.Add(thing.Id);
+                // The next clue (or the bush) shows up; a dead end shows nothing new.
+                foreach (var next in list.Where(t => t.After == thing.Id)) Reveal(next);
             }
-            foreach (var sp in sparkles.Values) _world.Unplace(sp);
+            foreach (var sp in marks.Values) _world.Unplace(sp);
+            marks.Clear();
+            _sparkles = null;
+            _pointers.RemoveFromHierarchy();
+            _pointers = null;
             _tapped = null;
             yield return new WaitForSeconds(0.5f);
+        }
+
+        /// <summary>The clue pictures on the ground, taken away when the quest starts again.</summary>
+        private readonly List<PixelSprite> _clueSprites = new List<PixelSprite>();
+
+        // Kyaw (3 Dec): an arrow at the edge of the screen points to each sparkle that is
+        // still to see and off screen.
+        private Dictionary<string, PixelSprite> _sparkles;
+        private VisualElement _pointers;
+        private readonly Dictionary<string, VisualElement> _pointerArrows = new Dictionary<string, VisualElement>();
+
+        private void UpdatePointers()
+        {
+            if (_sparkles == null || _pointers == null || _pointers.panel == null) return;
+            var w = _world.resolvedStyle.width;
+            var h = _world.resolvedStyle.height;
+            if (float.IsNaN(w) || float.IsNaN(h) || w <= 0 || h <= 0) return;
+            foreach (var kv in _pointerArrows)
+                if (!_sparkles.ContainsKey(kv.Key) || kv.Value.parent != _pointers) kv.Value.style.display = DisplayStyle.None;
+            foreach (var kv in _sparkles)
+            {
+                var p = _world.ToScreen(kv.Value.Pos + kv.Value.Size * 0.5f);
+                const float edge = 8;
+                var off = p.x < edge || p.x > w - edge || p.y < edge || p.y > h - edge;
+                if (!_pointerArrows.TryGetValue(kv.Key, out var arrow) || arrow.parent != _pointers)
+                {
+                    arrow = new VisualElement { pickingMode = PickingMode.Ignore };
+                    arrow.AddToClassList("pointer");
+                    var icon = new IconView(IconView.Kind.Next);
+                    icon.AddToClassList("pointer__icon");
+                    arrow.Add(icon);
+                    _pointers.Add(arrow);
+                    _pointerArrows[kv.Key] = arrow;
+                }
+                arrow.style.display = off ? DisplayStyle.Flex : DisplayStyle.None;
+                if (!off) continue;
+                const float margin = 50, half = 30;
+                var c = new Vector2(w / 2, h / 2);
+                var d = p - c;
+                var t = Mathf.Min(Mathf.Abs(d.x) > 0.01f ? (w / 2 - margin) / Mathf.Abs(d.x) : float.MaxValue,
+                                  Mathf.Abs(d.y) > 0.01f ? (h / 2 - margin) / Mathf.Abs(d.y) : float.MaxValue);
+                var at = c + d * Mathf.Min(t, 1);
+                arrow.style.left = at.x - half;
+                arrow.style.top = at.y - half;
+                var angle = Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg;   // y goes down on screen, like the UI
+                arrow[0].style.rotate = new Rotate(new Angle(angle, AngleUnit.Degree));
+            }
         }
 
         /// <summary>The child says something about a thing: in the dialogue box, in Burmese, then in English.</summary>
@@ -693,8 +786,17 @@ namespace Ekqo.Game
                     card.Add(pic);
                 }
                 var text = new MixedText(font, "card__text");
+                text.AddToClassList("script");
                 text.SetText(o.Text);
                 card.Add(text);
+                // With the Burmese text off, a pre-reader card shows a speaker: the hint light says it.
+                if (o.Concept == null || !PictureView.Has(o.Concept))
+                {
+                    var listen = new IconView(IconView.Kind.Speaker);
+                    listen.AddToClassList("card__listen");
+                    listen.AddToClassList("script-alt");
+                    card.Add(listen);
+                }
                 // What it means, shown by the hint (and after a wrong tap).
                 var meaning = Text(o.Support, "card__gloss", "hint", "hidden");
                 card.Add(meaning);
@@ -855,6 +957,7 @@ namespace Ekqo.Game
                 var chip = new VisualElement();
                 chip.AddToClassList("chip");
                 var w = new MixedText(font, "chip__text");
+                w.AddToClassList("script");
                 w.SetText(_text.Word(c));
                 chip.Add(w);
                 chip.Add(Text(_text.Gloss(c), "chip__gloss", "hint"));
@@ -942,6 +1045,7 @@ namespace Ekqo.Game
             _bubbleSpeaker.AddToClassList("bubble__name");
             _bubble.Add(_bubbleSpeaker);
             _bubbleText = new MixedText(font, "bubble__text");
+            _bubbleText.AddToClassList("script");
             _bubbleText.AddToClassList("bubble__line");
             _bubble.Add(_bubbleText);
             _bubbleSupport = Text("", "bubble__support", "hint");
@@ -963,24 +1067,21 @@ namespace Ekqo.Game
             _nextButton.RegisterCallback<ClickEvent>(_ => _nextPressed = true);
             _root.Add(_nextButton);
 
-            _hintToggle = Text("", "hint-toggle");
-            _hintToggle.RegisterCallback<ClickEvent>(_ =>
-            {
-                _hints = !_hints;
-                try { PlayerPrefs.SetInt(HintsKey, _hints ? 1 : 0); PlayerPrefs.Save(); } catch (Exception) { }
-                ApplyHints();
-            });
-            _root.Add(_hintToggle);
-            // Kyaw (2 Dec): the English text and the English voice switch on and off separately.
-            _voiceToggle = Text("", "hint-toggle", "hint-toggle--voice");
-            _voiceToggle.RegisterCallback<ClickEvent>(_ =>
-            {
-                _voiceHints = !_voiceHints;
-                if (!_voiceHints) _voice.Stop();
-                try { PlayerPrefs.SetInt(VoiceHintsKey, _voiceHints ? 1 : 0); PlayerPrefs.Save(); } catch (Exception) { }
-                ApplyHints();
-            });
-            _root.Add(_voiceToggle);
+            // Kyaw (3 Dec): the switches sit behind a cogwheel in the top-right corner.
+            var gear = RoundButton(IconView.Kind.Gear, "round--gear");
+            gear.RegisterCallback<ClickEvent>(_ => _settings.ToggleInClassList("hidden"));
+            _root.Add(gear);
+            _settings = new VisualElement();
+            _settings.AddToClassList("settings");
+            _settings.AddToClassList("hidden");
+            _settings.Add(Text("Settings", "settings__title"));
+            _scriptSwitch = Switch(() => { _script = !_script; Save(ScriptKey, _script); });
+            _hintSwitch = Switch(() => { _hints = !_hints; Save(HintsKey, _hints); });
+            _voiceSwitch = Switch(() => { _voiceHints = !_voiceHints; if (!_voiceHints) _voice.Stop(); Save(VoiceHintsKey, _voiceHints); });
+            var done = Text("Done", "button", "settings__done");
+            done.RegisterCallback<ClickEvent>(_ => _settings.AddToClassList("hidden"));
+            _settings.Add(done);
+            _root.Add(_settings);
             _stamp = Text("loading...", "stamp");
             _stamp.pickingMode = PickingMode.Ignore;
             _root.Add(_stamp);
@@ -989,6 +1090,8 @@ namespace Ekqo.Game
 
         private void ResetStage()
         {
+            foreach (var c in _clueSprites) _world.Unplace(c);
+            _clueSprites.Clear();
             _ekqo.Sleepy = false;
             _ekqo.Glow = _ekqo.TargetGlow = 0.12f;
             _ekqo.Pos = _ekqoHidden;
@@ -1003,8 +1106,30 @@ namespace Ekqo.Game
         private void ApplyHints()
         {
             _root.EnableInClassList("no-hints", !_hints);
-            _hintToggle.text = _hints ? "English text: on" : "English text: off";
-            _voiceToggle.text = _voiceHints ? "English voice: on" : "English voice: off";
+            _root.EnableInClassList("no-script", !_script);
+            Show(_scriptSwitch, "Burmese text", _script);
+            Show(_hintSwitch, "English text", _hints);
+            Show(_voiceSwitch, "English voice", _voiceHints);
+        }
+
+        private static void Show(Label s, string name, bool on)
+        {
+            s.text = $"{name}: {(on ? "on" : "off")}";
+            s.EnableInClassList("switch--off", !on);
+        }
+
+        /// <summary>One on/off row in the settings box.</summary>
+        private Label Switch(Action flip)
+        {
+            var row = Text("", "switch");
+            row.RegisterCallback<ClickEvent>(_ => { flip(); ApplyHints(); });
+            _settings.Add(row);
+            return row;
+        }
+
+        private static void Save(string key, bool on)
+        {
+            try { PlayerPrefs.SetInt(key, on ? 1 : 0); PlayerPrefs.Save(); } catch (Exception) { }
         }
 
         private void ClearUI()

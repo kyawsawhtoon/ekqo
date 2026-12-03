@@ -9,7 +9,7 @@ hear: [q.who, nature.light, sky.star, time.night, place.garden, phrase.dont_be_s
 lines:
   # The light falls (narrated), and what the child thinks after it.
   light_falls:         { text: "ဖွားဖွားအိမ်မှာ ပထမဆုံးည။ ကောင်းကင်ကနေ အလင်းတစ်ခု ခြံထဲကို ကျလာတယ်။", support: "The first night at Grandma's. A light falls from the sky into the garden!", status: draft }
-  light_falls.after_event: { text: "ချုံထဲကို တစ်ခုခု ကျသွားတယ်။ သွားကြည့်ရအောင်", support: "Something fell into the bush! Let's go and look.", status: draft }
+  light_falls.after_event: { text: "တစ်ခုခု ကျလာတယ်။ သွားကြည့်ရအောင်", support: "Something fell! Let's go and look.", status: draft }
   # Exploring Grandma's garden (the child speaks). Drafts for a native speaker to check.
   light_falls.house:   { text: "ဒါ ဖွားဖွားရဲ့ အိမ်", support: "This is Grandma's house.", status: draft }
   light_falls.window:  { text: "အိမ်ထဲမှာ မိသားစု တီဗီ ကြည့်နေကြတယ်", support: "My family is watching TV inside.", status: draft }
@@ -17,6 +17,13 @@ lines:
   light_falls.lantern: { text: "မီးအိမ်လေး လင်းနေတယ်", support: "The little lantern is shining.", status: draft }
   light_falls.tree:    { text: "သစ်ပင်ကြီးက အရမ်းမြင့်တယ်", support: "The big tree is so tall!", status: draft }
   light_falls.fence:   { text: "ဖွားဖွားရဲ့ ခြံက ကျယ်တယ်", support: "Grandma's garden is so big!", status: draft }
+  # Following the trail (3 Dec)
+  light_falls.dent:    { text: "ဘာမှ မရှိဘူး။ မြက်တွေ ချိုင့်နေတယ်", support: "Nothing here... only a dent in the grass.", status: draft }
+  light_falls.drops:   { text: "အလင်းစက်လေးတွေ", support: "Little drops of light!", status: draft }
+  light_falls.twigs:   { text: "သစ်ကိုင်းလေးတွေ ကျိုးနေတယ်", support: "These twigs are broken.", status: draft }
+  light_falls.leaf:    { text: "ဒါ သစ်ရွက်ပဲ", support: "It's just a leaf.", status: draft }
+  light_falls.steps:   { text: "ခြေရာလေးတွေ", support: "Tiny footprints!", status: draft }
+  light_falls.steps2:  { text: "ချုံဆီကို သွားတယ်", support: "They go to the bushes!", status: draft }
   light_falls.bush:    { text: "ချုံထဲမှာ ဘာရှိလဲ", support: "What is in the bush?", status: draft }
   whisper_hello:  { text: "မင်္ဂလာပါ...", status: draft }
   who:            { text: "ဘယ်သူလဲ", status: draft }

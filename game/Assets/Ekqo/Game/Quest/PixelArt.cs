@@ -14,7 +14,7 @@ namespace Ekqo.Game
         public const int Tile = 32;
         /// <summary>Night colours: everything is multiplied by this except the light in windows and lanterns.</summary>
         public static readonly Color NightTint = new Color(0.50f, 0.56f, 0.86f);
-        private static readonly HashSet<string> LitTiles = new HashSet<string> { "window", "lantern" };
+        private static readonly HashSet<string> LitTiles = new HashSet<string> { "window", "lantern", "clue_drops", "clue_steps" };   // keep their light at night
         private const string LightColours = "yY";
 
         private static Dictionary<char, Color32> _palette;
@@ -273,10 +273,11 @@ namespace Ekqo.Game
         }
 
         /// <summary>Adds a sprite element (or any element sized in map pixels) to the world.</summary>
-        public T Place<T>(T sprite) where T : PixelSprite
+        public T Place<T>(T sprite, bool onGround = false) where T : PixelSprite
         {
             _sprites.Add(sprite);
-            Add(sprite);
+            // Things on the ground go under the characters (just above the map).
+            if (onGround) Insert(1, sprite); else Add(sprite);
             PlaceAt(sprite);
             return sprite;
         }

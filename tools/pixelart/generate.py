@@ -743,7 +743,90 @@ def sparkle():
     return a
 
 
+def icon_gear():
+    """The settings button: a cogwheel."""
+    import math
+    a = Art(32, 32)
+    for i in range(8):
+        ang = i * math.pi / 4
+        cx, cy = 16 + 11 * math.cos(ang), 16 + 11 * math.sin(ang)
+        a.ellipse(cx, cy, 3.2, 3.2, "a")
+    a.ellipse(16, 16, 11, 11, "a")
+    a.shade("a", "A", "F", 2)
+    a.ellipse(16, 16, 4.5, 4.5, ".")
+    a.outline("k")
+    return a
+
+
+# ---------------------------------------------------------------- trail clues (Q1)
+# Drawn on top of the grass where the light landed and on the way to the bushes. The light
+# drops and footprints glow (they stay bright at night); the dent, twigs and leaf are tinted.
+
+def clue_dent():
+    """The flattened grass where the light landed: a dark hollow with sparks left in it."""
+    a = Art(32, 32)
+    a.ellipse(16, 17, 15, 11, "l")
+    a.ellipse(16, 17, 13, 9, "G")
+    a.ellipse(16, 18, 10, 6.5, "x")
+    a.ellipse(15, 19, 6, 3.5, "D")
+    for x, y in ((8, 14), (23, 21), (19, 13), (11, 22), (16, 18), (25, 15)):
+        a.set(x, y, "y")
+    a.set(16, 17, "F")
+    return a
+
+
+def clue_drops():
+    """Little drops of light, like the light dripped as it crawled."""
+    a = Art(32, 32)
+    for cx, cy, r in ((9, 20, 2.6), (17, 14, 3.2), (24, 22, 2.4)):
+        a.ellipse(cx, cy, r, r * 1.15, "y")
+        a.set(int(cx), int(cy - r), "y")
+        a.set(int(cx) - 1, int(cy) - 1, "F")
+        a.set(int(cx), int(cy + r) - 1, "Y")
+    return a
+
+
+def clue_twigs():
+    """Broken twigs: snapped sticks with a few leaves."""
+    a = Art(32, 32)
+    a.line(5, 22, 15, 16, "o"); a.line(5, 23, 15, 17, "O")
+    a.line(18, 15, 27, 10, "o"); a.line(18, 16, 27, 11, "O")
+    a.line(10, 25, 22, 24, "j"); a.line(10, 26, 22, 25, "o")
+    a.set(15, 15, "j"); a.set(18, 14, "j")          # the snapped ends
+    a.ellipse(24, 8, 2, 1.4, "d"); a.ellipse(8, 19, 2, 1.4, "d")
+    a.outline("k")
+    return a
+
+
+def clue_leaf():
+    """Just a leaf: the dead end. It doesn't glow, so it isn't a clue."""
+    a = Art(32, 32)
+    a.poly([(8, 22), (14, 12), (24, 9), (21, 18), (12, 24)], "d")
+    a.shade("d", "D", "L", 1)
+    a.line(9, 23, 22, 11, "D")
+    a.line(6, 25, 9, 22, "O")
+    a.outline("k")
+    return a
+
+
+def clue_steps():
+    """Tiny glowing footprints walking up and to the right."""
+    a = Art(32, 32)
+    for i, (x, y) in enumerate(((5, 26), (11, 21), (17, 16), (23, 11), (28, 6))):
+        dx = -2 if i % 2 else 2
+        a.ellipse(x + dx, y, 2.2, 3, "y")
+        a.set(x + dx, y + 1, "Y")
+        a.set(x + dx - 1, y - 4, "y"); a.set(x + dx + 1, y - 4, "y")
+    return a
+
+
 sprite("sparkle", sparkle())
+sprite("clue_dent", clue_dent())
+sprite("clue_drops", clue_drops())
+sprite("clue_twigs", clue_twigs())
+sprite("clue_leaf", clue_leaf())
+sprite("clue_steps", clue_steps())
+sprite("icon_gear", icon_gear())
 sprite("icon_hint", icon_hint())
 sprite("pic_hello", pic_hello())
 sprite("pic_yes", pic_yes())
