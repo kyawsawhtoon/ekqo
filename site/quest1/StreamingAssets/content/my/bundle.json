@@ -1,6 +1,6 @@
 {
  "schema": "ekqo.bundle/1",
- "version": "91e509541017",
+ "version": "e378b9da0c37",
  "core": {
   "world": {
    "schema": "ekqo.world/1",
@@ -1776,9 +1776,51 @@
         "meaning": "Grandma's garden is so big!"
        },
        {
+        "id": "dent",
+        "meaning": "Nothing here... only a dent in the grass.",
+        "clue": "trail",
+        "picture": "clue_dent"
+       },
+       {
+        "id": "drops",
+        "meaning": "Little drops of light!",
+        "clue": "trail",
+        "after": "dent",
+        "picture": "clue_drops"
+       },
+       {
+        "id": "twigs",
+        "meaning": "These twigs are broken.",
+        "clue": "trail",
+        "after": "drops",
+        "picture": "clue_twigs"
+       },
+       {
+        "id": "leaf",
+        "meaning": "It's just a leaf.",
+        "clue": "dead_end",
+        "after": "drops",
+        "picture": "clue_leaf"
+       },
+       {
+        "id": "steps",
+        "meaning": "Tiny footprints!",
+        "clue": "trail",
+        "after": "twigs",
+        "picture": "clue_steps"
+       },
+       {
+        "id": "steps2",
+        "meaning": "They go to the bushes!",
+        "clue": "trail",
+        "after": "steps",
+        "picture": "clue_steps"
+       },
+       {
         "id": "bush",
         "meaning": "What is in the bush?",
-        "goal": true
+        "goal": true,
+        "after": "steps2"
        }
       ]
      },
@@ -4626,8 +4668,8 @@
       "status": "draft"
      },
      "light_falls.after_event": {
-      "text": "ချုံထဲကို တစ်ခုခု ကျသွားတယ်။ သွားကြည့်ရအောင်",
-      "support": "Something fell into the bush! Let's go and look.",
+      "text": "တစ်ခုခု ကျလာတယ်။ သွားကြည့်ရအောင်",
+      "support": "Something fell! Let's go and look.",
       "status": "draft"
      },
      "light_falls.house": {
@@ -4658,6 +4700,36 @@
      "light_falls.fence": {
       "text": "ဖွားဖွားရဲ့ ခြံက ကျယ်တယ်",
       "support": "Grandma's garden is so big!",
+      "status": "draft"
+     },
+     "light_falls.dent": {
+      "text": "ဘာမှ မရှိဘူး။ မြက်တွေ ချိုင့်နေတယ်",
+      "support": "Nothing here... only a dent in the grass.",
+      "status": "draft"
+     },
+     "light_falls.drops": {
+      "text": "အလင်းစက်လေးတွေ",
+      "support": "Little drops of light!",
+      "status": "draft"
+     },
+     "light_falls.twigs": {
+      "text": "သစ်ကိုင်းလေးတွေ ကျိုးနေတယ်",
+      "support": "These twigs are broken.",
+      "status": "draft"
+     },
+     "light_falls.leaf": {
+      "text": "ဒါ သစ်ရွက်ပဲ",
+      "support": "It's just a leaf.",
+      "status": "draft"
+     },
+     "light_falls.steps": {
+      "text": "ခြေရာလေးတွေ",
+      "support": "Tiny footprints!",
+      "status": "draft"
+     },
+     "light_falls.steps2": {
+      "text": "ချုံဆီကို သွားတယ်",
+      "support": "They go to the bushes!",
       "status": "draft"
      },
      "light_falls.bush": {
