@@ -1,6 +1,6 @@
 {
  "schema": "ekqo.bundle/1",
- "version": "e378b9da0c37",
+ "version": "9af087fefd10",
  "core": {
   "world": {
    "schema": "ekqo.world/1",
@@ -4782,6 +4782,10 @@
        "I'm scared",
        "I'm not scared"
       ],
+      "tap_picture": [
+       "scared",
+       "not_scared"
+      ],
       "status": "draft",
       "note": "Kyaw (21 Nov): the answers are ကြောက်တယ် / မကြောက်ဘူး, so those are the tap choices. ဟုတ်ကဲ့ / မဟုတ်ဘူး are still accepted when spoken."
      },
@@ -4833,6 +4837,9 @@
       "wrong_support": [
        "Let's play!"
       ],
+      "wrong_picture": [
+       "play"
+      ],
       "status": "draft"
      },
      "say_sleep_there": {
@@ -4844,6 +4851,9 @@
       ],
       "wrong_support": [
        "Let's eat!"
+      ],
+      "wrong_picture": [
+       "eat"
       ],
       "status": "draft"
      }
