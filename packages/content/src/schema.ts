@@ -301,6 +301,10 @@ export const Line = z.object({
    *  their meanings in wrong_support, in the same order. */
   wrong: z.array(z.string()).optional(),
   wrong_support: z.array(z.string()).optional(),
+  /** Kyaw (7 Dec): a picture for each tap or wrong choice that is not one lexicon word (pic_<name>
+   *  in the pixel art), in the same order, so every answer card has one. */
+  tap_picture: z.array(z.string()).optional(),
+  wrong_picture: z.array(z.string()).optional(),
   accept_from_pattern: z.boolean().optional(),
   /** Reviewed alternatives for the text or prompt, played at random (the line bank). */
   variants: z.array(z.object({

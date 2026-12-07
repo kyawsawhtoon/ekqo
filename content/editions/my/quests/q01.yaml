@@ -38,11 +38,12 @@ lines:
     accept: [ကြောက်တယ်, မကြောက်ဘူး, ဟုတ်ကဲ့, မဟုတ်ဘူး]
     tap: [ကြောက်တယ်, မကြောက်ဘူး]
     tap_support: ["I'm scared", "I'm not scared"]
+    tap_picture: [scared, not_scared]
     status: draft
     note: "Kyaw (21 Nov): the answers are ကြောက်တယ် / မကြောက်ဘူး, so those are the tap choices. ဟုတ်ကဲ့ / မဟုတ်ဘူး are still accepted when spoken."
   fell_from_sky:  { text: "ကောင်းကင်ပေါ်က ကျလာတာ... ကြယ်တွေဆီက...", support: "I fell from the sky... from the stars...", status: draft }
   say_not_star:   { prompt: "မင်းကကော ကြယ်လား", support: "Are you a star too?", accept: [မဟုတ်ဘူး], wrong: [ဟုတ်ကဲ့], wrong_support: ["Yes"], status: draft }
   say_your_garden: { prompt: "ဒါ မင်းခြံလား", support: "Is this your garden?", accept: [ဟုတ်ကဲ့], wrong: [မဟုတ်ဘူး], wrong_support: ["No"], status: draft }
   sleepy:         { text: "အိပ်ချင်တယ်...", support: "I'm sleepy...", status: draft }
-  say_come_home:  { accept: [အိမ်ကို လိုက်ခဲ့], wrong: [ကစားရအောင်], wrong_support: ["Let's play!"], status: draft }
-  say_sleep_there: { accept: [အဲဒီမှာ အိပ်လို့ရတယ်], wrong: [ထမင်းစားရအောင်], wrong_support: ["Let's eat!"], status: draft }
+  say_come_home:  { accept: [အိမ်ကို လိုက်ခဲ့], wrong: [ကစားရအောင်], wrong_support: ["Let's play!"], wrong_picture: [play], status: draft }
+  say_sleep_there: { accept: [အဲဒီမှာ အိပ်လို့ရတယ်], wrong: [ထမင်းစားရအောင်], wrong_support: ["Let's eat!"], wrong_picture: [eat], status: draft }
