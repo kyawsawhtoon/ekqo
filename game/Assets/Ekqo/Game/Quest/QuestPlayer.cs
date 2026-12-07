@@ -393,6 +393,7 @@ namespace Ekqo.Game
             string lookingAt = null;   // the thing whose line is in the dialogue box
 
             var instruction = SetInstruction(ExploreTitle, ExploreHelp);
+            StartCoroutine(FadeAway(instruction, BannerSeconds));
             var taps = new VisualElement { pickingMode = PickingMode.Position };
             taps.AddToClassList("layer");
             taps.RegisterCallback<PointerDownEvent>(e => _tapped = TileAtScreen(e.position));
@@ -432,6 +433,7 @@ namespace Ekqo.Game
                     var after = _text.EditionLine(_quest.Id, $"{step.Id}.after_event");
                     var hasTrail = list.Any(t => t.IsClue);
                     instruction = hasTrail ? SetInstruction(TrailTitle, TrailHelp) : SetInstruction(ExploreTitle, ExploreHelp);
+                    StartCoroutine(FadeAway(instruction, BannerSeconds));
                     if (after != null)
                     {
                         ShowBubbleAs(_text.PlayerName, after.Text, after.Support);
@@ -778,8 +780,9 @@ namespace Ekqo.Game
             }
             // Answer Ekqo in your own words; the cards stand in for speech until the game can
             // listen. The explanation is read out only once per play, so it doesn't repeat.
-            SetInstruction(AskTitle, _askedBefore ? null : AskHelp);
-            if (!_askedBefore) { yield return English(AskTitle); yield return English(AskHelp); }
+            // Kyaw (7 Dec): the first time, teach the light bulbs before the child answers.
+            var lesson = !_askedBefore;
+            var instruction = lesson ? SetInstruction(LessonTitle, LessonHelp) : SetInstruction(AskTitle, null);
             _askedBefore = true;
 
             var options = Shuffle(_text.Options(_quest.Id, step));
@@ -788,23 +791,20 @@ namespace Ekqo.Game
             var meanings = new Dictionary<TapOption, Label>();
             TapOption picked = null, answer = null;
             var hinted = false;
+            var bulbs = new Dictionary<TapOption, VisualElement>();
             foreach (var o in options)
             {
                 var card = new VisualElement();
                 card.AddToClassList("card");
                 card.AddToClassList("card--phrase");
-                if (o.Concept != null && PictureView.Has(o.Concept))
-                {
-                    var pic = new PictureView(o.Concept);
-                    pic.AddToClassList("card__picture");
-                    card.Add(pic);
-                }
+                var picture = CardPicture(o);
+                if (picture != null) card.Add(picture);
                 var text = new MixedText(font, "card__text");
                 text.AddToClassList("script");
                 text.SetText(o.Text);
                 card.Add(text);
                 // With the Burmese text off, a pre-reader card shows a speaker: the hint light says it.
-                if (o.Concept == null || !PictureView.Has(o.Concept))
+                if (picture == null)
                 {
                     var listen = new IconView(IconView.Kind.Speaker);
                     listen.AddToClassList("card__listen");
@@ -831,12 +831,42 @@ namespace Ekqo.Game
                     _hintRoutine = StartCoroutine(HowToSay(new List<TapOption> { option }, cards, meanings));
                 });
                 card.Add(bulb);
+                bulbs[o] = bulb;
                 sides[cards.Count % 2].Add(card);
                 cards[o] = card;
             }
 
             // Hint (Q1 ability hint_glow): the light on each answer card says what it means and
             // how to say it, right and wrong ones alike, so the child can answer in their own words.
+            if (lesson && bulbs.Count > 0)
+            {
+                // A big arrow points at the first card's light, which pulses; answers wait until
+                // the child has tapped a light and heard it.
+                var first = bulbs[options[0]];
+                first.AddToClassList("card__hint--teach");
+                var arrow = new VisualElement { pickingMode = PickingMode.Ignore };
+                arrow.AddToClassList("teach-arrow");
+                arrow.Add(new IconView(IconView.Kind.Arrow));
+                arrow[0].AddToClassList("teach-arrow__icon");
+                first.Add(arrow);
+                yield return English(LessonTitle);
+                yield return English(LessonHelp);
+                while (!hinted)
+                {
+                    var bob = Mathf.Abs(Mathf.Sin(_time * 5)) * 10;
+                    arrow.style.translate = new Translate(-bob, bob);
+                    first.style.scale = new Scale(Vector2.one * (1 + 0.08f * Mathf.Sin(_time * 6)));
+                    yield return null;
+                }
+                arrow.RemoveFromHierarchy();
+                first.RemoveFromClassList("card__hint--teach");
+                first.style.scale = StyleKeyword.Null;
+                while (_hintRoutine != null) yield return null;
+                instruction.RemoveFromHierarchy();
+                instruction = SetInstruction(AskTitle, LessonThen);
+                yield return English(LessonThen);
+            }
+            else if (lesson) { yield return English(AskTitle); }
 
             while (true)
             {
@@ -865,6 +895,27 @@ namespace Ekqo.Game
         /// <summary>Said and shown at the first question (tools/pipeline records them too).</summary>
         public const string AskTitle = "Your turn! Answer Ekqo.";
         public const string AskHelp = "Say your answer out loud, then tap it. Not sure how to say it? Tap the light on an answer.";
+        public const string LessonTitle = "Tap the light to hear an answer.";
+        public const string LessonHelp = "Every answer has a light. It tells you what the answer means and how to say it.";
+        public const string LessonThen = "Now say your answer out loud, then tap it.";
+
+        /// <summary>
+        /// The picture on an answer card: the word's own picture, or the one the content names
+        /// for an answer that isn't one word (Kyaw, 7 Dec: "Let's play", "Let's eat").
+        /// </summary>
+        private static VisualElement CardPicture(TapOption o)
+        {
+            VisualElement pic = null;
+            if (o.Concept != null && PictureView.Has(o.Concept)) pic = new PictureView(o.Concept);
+            else if (o.Picture != null && PixelArt.Has("pic_" + o.Picture))
+            {
+                pic = new VisualElement { pickingMode = PickingMode.Ignore };
+                PixelArt.Show(pic, "pic_" + o.Picture);
+                pic.AddToClassList("pixel-fit");
+            }
+            pic?.AddToClassList("card__picture");
+            return pic;
+        }
 
         /// <summary>The hint for answers: each one lights up, with its meaning in English and then in Burmese.</summary>
         private IEnumerator HowToSay(List<TapOption> options, Dictionary<TapOption, VisualElement> cards, Dictionary<TapOption, Label> meanings)
@@ -1241,8 +1292,24 @@ namespace Ekqo.Game
             box.AddToClassList("instruction");
             box.Add(Text(forChild, "instruction__main"));
             if (!string.IsNullOrEmpty(hint)) box.Add(Text(hint, "instruction__hint", "hint"));
+            // Kyaw (7 Dec): taps go through the banner to the garden behind it.
+            box.Query<VisualElement>().ForEach(v => v.pickingMode = PickingMode.Ignore);
             _ui.Add(box);
             return box;
+        }
+
+        /// <summary>Kyaw (7 Dec): the garden banners show for a few seconds, then fade away.</summary>
+        private const float BannerSeconds = 5f;
+
+        private IEnumerator FadeAway(VisualElement box, float after)
+        {
+            yield return new WaitForSeconds(after);
+            for (var t = 0f; t < 1 && box.parent != null; t += Time.deltaTime / 0.6f)
+            {
+                box.style.opacity = 1 - t;
+                yield return null;
+            }
+            box.RemoveFromHierarchy();
         }
 
         private IEnumerator PanelCard(IconView.Kind icon, string title, string text, string note)

@@ -20,6 +20,7 @@ namespace Ekqo.Core.Engine
         public string Concept;   // the concept it stands for, when it is one word
         public bool Correct;
         public string Support;   // what it means in the support language ("no"), for the hint
+        public string Picture;   // a picture (pic_<name>) when it isn't one lexicon word
     }
 
     /// <summary>
@@ -150,7 +151,7 @@ namespace Ekqo.Core.Engine
                     var t = line.Tap[i];
                     var c = ConceptOf(t);
                     var meaning = line.TapSupport != null && i < line.TapSupport.Count ? line.TapSupport[i] : c != null ? Gloss(c) : "";
-                    Add(options, t, c, true, meaning);
+                    Add(options, t, c, true, meaning, At(line.TapPicture, i));
                 }
             else if (ex.AnyOf.Count > 0)
                 foreach (var c in ex.AnyOf) Add(options, Word(c), c, true, Gloss(c));
@@ -175,7 +176,7 @@ namespace Ekqo.Core.Engine
                     var w = line.Wrong[i];
                     var c = ConceptOf(w);
                     var meaning = line.WrongSupport != null && i < line.WrongSupport.Count ? line.WrongSupport[i] : c != null ? Gloss(c) : "";
-                    Add(options, w, c, false, meaning);
+                    Add(options, w, c, false, meaning, At(line.WrongPicture, i));
                 }
             else if (options.Count(o => o.Correct) == 1 && options.Count == 1)
             {
@@ -201,11 +202,13 @@ namespace Ekqo.Core.Engine
             return pool[StableIndex(step.Id, pool.Count)];
         }
 
-        private static void Add(List<TapOption> options, string text, string concept, bool correct, string support)
+        private static void Add(List<TapOption> options, string text, string concept, bool correct, string support, string picture = null)
         {
             if (string.IsNullOrEmpty(text) || options.Any(o => o.Text == text)) return;
-            options.Add(new TapOption { Text = text, Concept = concept, Correct = correct, Support = support ?? "" });
+            options.Add(new TapOption { Text = text, Concept = concept, Correct = correct, Support = support ?? "", Picture = picture });
         }
+
+        private static string At(List<string> list, int i) => list != null && i < list.Count && !string.IsNullOrEmpty(list[i]) ? list[i] : null;
 
         /// <summary>
         /// A pattern's meaning in the support language with its blank filled: "My name is Su",

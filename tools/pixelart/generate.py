@@ -820,6 +820,69 @@ def clue_steps():
     return a
 
 
+def pic_play():
+    """Let's play: a bouncy ball with motion lines."""
+    a = card()
+    a.ellipse(18, 17, 11, 11, "C")
+    a.poly([(18, 6), (29, 14), (29, 20), (18, 17)], "y")
+    a.poly([(7, 20), (18, 17), (18, 28), (10, 25)], "b")
+    a.outline("k")
+    a.set(14, 10, "F"); a.set(15, 10, "F"); a.set(14, 11, "F")
+    for y in (12, 17, 22):
+        a.line(1, y, 4, y, "A")
+    return a
+
+
+def pic_eat():
+    """Let's eat: a bowl of rice with a spoon and steam."""
+    a = card()
+    a.ellipse(16, 17, 11, 5, "F")
+    a.shade("F", "w", None, 1)
+    a.poly([(4, 18), (28, 18), (23, 27), (9, 27)], "b")
+    a.shade("b", "B", "c", 1)
+    a.rect(13, 27, 19, 28, "B")
+    a.line(22, 8, 27, 16, "a")
+    a.ellipse(21.5, 7, 2, 2.5, "a")
+    a.outline("k")
+    for x in (10, 15):
+        a.set(x, 9, "A"); a.set(x + 1, 8, "A"); a.set(x, 7, "A"); a.set(x + 1, 6, "A")
+    return a
+
+
+def face(a):
+    a.ellipse(16, 16, 12, 12, "s")
+    a.shade("s", "S", None, 1)
+    a.outline("k")
+
+
+def pic_scared():
+    """I'm scared: wide eyes, wobbly mouth, a sweat drop."""
+    a = card()
+    face(a)
+    for x in (11, 21):
+        a.ellipse(x, 14, 2.5, 3, "F")
+        a.rect(x, 14, x, 15, "k")
+    a.line(8, 9, 12, 8, "h"); a.line(20, 8, 24, 9, "h")
+    for i, x in enumerate(range(11, 22)):
+        a.set(x, 22 + (i // 2) % 2, "k")
+    a.ellipse(27, 9, 1.5, 2, "c")
+    a.set(27, 7, "c")
+    return a
+
+
+def pic_not_scared():
+    """I'm not scared: a big brave smile."""
+    a = card()
+    face(a)
+    for x in (11, 21):
+        a.rect(x, 12, x, 15, "k")
+    a.line(8, 9, 12, 10, "h"); a.line(20, 10, 24, 9, "h")
+    a.line(10, 20, 13, 23, "k"); a.line(13, 23, 19, 23, "k"); a.line(19, 23, 22, 20, "k")
+    a.rect(14, 21, 18, 22, "F")
+    a.set(8, 18, "m"); a.set(9, 18, "m"); a.set(23, 18, "m"); a.set(24, 18, "m")
+    return a
+
+
 sprite("sparkle", sparkle())
 sprite("clue_dent", clue_dent())
 sprite("clue_drops", clue_drops())
@@ -840,6 +903,10 @@ sprite("pic_who", pic_who())
 sprite("pic_dont_be_scared", pic_heart())
 sprite("pic_come_to_my_house", pic_house())
 sprite("pic_sleep_there", pic_bed())
+sprite("pic_play", pic_play())
+sprite("pic_eat", pic_eat())
+sprite("pic_scared", pic_scared())
+sprite("pic_not_scared", pic_not_scared())
 sprite("book", pic_book())
 sprite("page", pic_page())
 sprite("jar", pic_jar())

@@ -192,6 +192,8 @@ namespace Ekqo.Core.Content
         public List<string> TapSupport = new List<string>();   // what each tap choice means, for the hint
         public List<string> Wrong = new List<string>();        // wrong tap choices that fit the question
         public List<string> WrongSupport = new List<string>();
+        public List<string> TapPicture = new List<string>();   // a picture (pic_<name>) for each tap choice
+        public List<string> WrongPicture = new List<string>(); // and for each wrong choice
         public bool AcceptFromPattern;
         public List<LineVariant> Variants = new List<LineVariant>();
         public int? LiveUntilVariants;
