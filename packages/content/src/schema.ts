@@ -106,12 +106,18 @@ function speakingStep<T extends "say" | "use">(t: T) {
     expects: Expects, ai: AiPolicy,
     repeat: z.number().int().min(1).optional(),
     on_success: z.record(z.unknown()).optional(),
+    /** What the child is asked to do, in English, shown and read at the top of the screen
+     *  ("Ask Grandma for some food for Ekqo."). Left out, it is "Your turn! Answer <speaker>." */
+    task: z.string().optional(),
   }).strict();
 }
 
 export const Step = z.discriminatedUnion("type", [
   z.object({
     ...stepBase, type: z.literal("scene"), effects: z.record(z.unknown()).optional(),
+    /** What happens on screen while the narrator tells the scene (Q2-Q4): rumble, bath,
+     *  bubbles, shy, joke, hum, upside_down. Q1's light falls when it has none. */
+    effect: z.string().optional(),
     /** Things the child can walk up to and look at in this place, each with a short line the
      *  child says (edition lines keyed "<step>.<thing>"). The game places them on its map by id. */
     explore: z.array(z.object({
@@ -149,6 +155,16 @@ export const Step = z.discriminatedUnion("type", [
   z.object({
     ...stepBase, type: z.literal("care"), action: id,
     first_time: z.boolean().optional(), required: z.boolean().optional(),
+    task: z.string().optional(),                   // English, shown and read at the top
+    /** What the child can do (tap): foods to try, a towel, the bed and the lamp. Each one has
+     *  Ekqo's reaction under the edition line "<step>.<choice>". The care moment ends once every
+     *  "need" choice is done (all of them when none is marked). */
+    choices: z.array(z.object({
+      id, concept: conceptId.optional(), picture: z.string().optional(),
+      meaning: z.string(),
+      react: z.enum(["tasty", "love", "spicy", "dry", "bed", "lamp"]).optional(),
+      need: z.boolean().optional(),
+    }).strict()).optional(),
   }).strict(),
   z.object({ ...stepBase, type: z.literal("discover"), discovery: z.string() }).strict(),
   z.object({
@@ -305,6 +321,9 @@ export const Line = z.object({
    *  in the pixel art), in the same order, so every answer card has one. */
   tap_picture: z.array(z.string()).optional(),
   wrong_picture: z.array(z.string()).optional(),
+  /** What the speaker says back after a right answer (Grandma: "Here you go!"). */
+  reply: z.string().optional(),
+  reply_support: z.string().optional(),
   accept_from_pattern: z.boolean().optional(),
   /** Reviewed alternatives for the text or prompt, played at random (the line bank). */
   variants: z.array(z.object({

@@ -139,6 +139,11 @@ Label { -unity-text-generator: advanced; white-space: normal; color: rgb(40, 30,
 .panel--end .chip      { margin: 4px; padding: 4px 12px; }
 .panel--end .chip__text { font-size: 24px; }
 .panel--end .chip__gloss { font-size: 13px; }
+/* Chapter map (Chapter 1 test, 7 Dec): one button per quest, in order. */
+.panel--map            { left: 18%; right: 18%; top: 6%; padding: 18px 26px; }
+.map__quest            { margin-top: 10px; font-size: 22px; -unity-text-align: middle-center; }
+.map__quest--done      { background-color: rgb(214, 245, 200); }
+.map__quest--locked    { opacity: 0.4; }
 .panel__buttons        { flex-direction: row; align-items: center; justify-content: center; margin-top: 8px; flex-shrink: 0; }
 .panel--end .button    { margin: 0 8px; padding: 10px 26px; font-size: 22px; }
 .panel--end .button--quiet { padding: 10px 8px; font-size: 15px; }

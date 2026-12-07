@@ -110,6 +110,16 @@ namespace Ekqo.Core.Content
         public OnSuccess OnSuccess;    // say/use: what the game shows after a right answer
         public List<ExploreThing> Explore = new List<ExploreThing>();   // scene: things to walk up to
         public int? EventAfter;        // scene: things to look at before the event (the light falls)
+        public string Effect;          // scene: rumble, bath, bubbles, shy, joke, hum, upside_down
+        public string Task;            // say/use/care: what the child is asked to do, in English
+        public List<CareChoice> Choices = new List<CareChoice>();   // care: what the child can tap
+    }
+
+    public sealed class CareChoice
+    {
+        public string Id; public string Concept; public string Picture; public string Meaning;
+        public string React;     // tasty, love, spicy, dry, bed, lamp
+        public bool Need;        // must be done before the care moment ends
     }
 
     /// <summary>Something in a scene the child can look at; its line is "&lt;step&gt;.&lt;id&gt;".</summary>
@@ -194,6 +204,8 @@ namespace Ekqo.Core.Content
         public List<string> WrongSupport = new List<string>();
         public List<string> TapPicture = new List<string>();   // a picture (pic_<name>) for each tap choice
         public List<string> WrongPicture = new List<string>(); // and for each wrong choice
+        public string Reply;                                   // what the speaker says back after a right answer
+        public string ReplySupport;
         public bool AcceptFromPattern;
         public List<LineVariant> Variants = new List<LineVariant>();
         public int? LiveUntilVariants;

@@ -165,8 +165,18 @@ namespace Ekqo.Game
         private readonly Dictionary<string, Vector2Int> _marks = new Dictionary<string, Vector2Int>();
         private string[,] _tiles = new string[0, 0];
 
-        /// <summary>Sprites the child can walk on; everything else (walls, trees, fence) blocks.</summary>
-        private static readonly HashSet<string> Walkable = new HashSet<string> { "grass", "grass2", "flowers", "path", "stone" };
+        /// <summary>Sprites the child can walk on; everything else (walls, trees, furniture) blocks.</summary>
+        private static readonly HashSet<string> Walkable = new HashSet<string>
+        {
+            "grass", "grass2", "flowers", "path", "stone",
+            "floor_wood", "floor_tile", "rug",   // indoors (Chapter 1)
+        };
+
+        /// <summary>The tile drawn under everything ("base floor_wood" in the map); grass outdoors.</summary>
+        public string Base = "grass";
+
+        /// <summary>Whether the map has a named place ("@grandma 7 5").</summary>
+        public bool HasMark(string name) => _marks.ContainsKey(name);
 
         /// <summary>The sprite name of a tile, or null outside the map.</summary>
         public string TileAt(Vector2Int t) =>
@@ -198,7 +208,11 @@ namespace Ekqo.Game
             {
                 var line = raw.TrimEnd('\r');
                 if (line.Length == 0 || line.StartsWith("#")) continue;
-                if (line.StartsWith("legend "))
+                if (line.StartsWith("base "))
+                {
+                    map.Base = line.Substring(5).Trim();
+                }
+                else if (line.StartsWith("legend "))
                 {
                     foreach (var kv in line.Substring(7).Split(new[] { ' ' }, System.StringSplitOptions.RemoveEmptyEntries))
                         if (kv.Length > 2 && kv[1] == '=') legend[kv[0]] = kv.Substring(2);
@@ -218,12 +232,12 @@ namespace Ekqo.Game
             map._tiles = new string[map.Columns, map.Rows];
             for (var r = 0; r < lines.Count; r++)
                 for (var c = 0; c < map.Columns; c++)
-                    map._tiles[c, r] = c < lines[r].Length && legend.TryGetValue(lines[r][c], out var n) ? n : "grass";
+                    map._tiles[c, r] = c < lines[r].Length && legend.TryGetValue(lines[r][c], out var n) ? n : map.Base;
             var w = map.PixelWidth;
             var h = map.PixelHeight;
             var pixels = new Color32[w * h];
             Color? tint = night ? PixelArt.NightTint : (Color?)null;
-            var grass = PixelArt.Rows("grass");
+            var grass = PixelArt.Rows(map.Base) ?? PixelArt.Rows("grass");
             for (var r = 0; r < lines.Count; r++)
             {
                 for (var c = 0; c < map.Columns; c++)
@@ -233,7 +247,7 @@ namespace Ekqo.Game
                     if (grass != null) PixelArt.Paint(pixels, w, h, x, y, grass, tint, false);
                     if (c >= lines[r].Length || !legend.TryGetValue(lines[r][c], out var tile)) continue;
                     var rows = PixelArt.Rows(tile);
-                    if (rows == null || tile == "grass") continue;
+                    if (rows == null || tile == map.Base) continue;
                     PixelArt.Paint(pixels, w, h, x, y, rows, tint, PixelArt.IsLit(tile));
                 }
             }

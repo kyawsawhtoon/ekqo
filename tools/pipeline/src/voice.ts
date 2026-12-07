@@ -101,6 +101,8 @@ export function collectClips(bundle: Bundle): Clip[] {
         ];
         // The answer is said back by Ekqo, and by the asking character after a wrong tap.
         for (const a of answers) { add("ekqo", a); add(step.speaker, a); }
+        // What the character says back after a right answer.
+        add(step.speaker, line?.reply);
       } else if (step.type === "teach") {
         for (const p of step.patterns ?? []) add("ekqo", pattern(p));
       } else if (step.type === "scene") {
@@ -109,6 +111,11 @@ export function collectClips(bundle: Bundle): Clip[] {
         add("child", eq.lines?.[`${step.id}.after_event`]?.text);
         // The scene's caption is read by a narrator (the plain edition voice).
         add("narrator", line?.text);
+      } else if (step.type === "stage") {
+        add("narrator", line?.text);
+      } else if (step.type === "care") {
+        // Ekqo's reaction to each choice (a food, the towel, the bed).
+        for (const c of step.choices ?? []) add("ekqo", eq.lines?.[`${step.id}.${c.id}`]?.text);
       }
     }
   }
@@ -139,6 +146,15 @@ export const ENGLISH_UI = [
   "He is forgetting words! Help him remember.",
   "Quest complete!",
   "Ekqo is fast asleep in his glowing jar. Good night!",
+  // Chapter 1 (QuestPlayer.CompleteTexts, the chapter map and the stage card).
+  "Ekqo's tummy is full, and he has his own little bowl!",
+  "Ekqo is clean and shiny, and he loves bubbles!",
+  "Ekqo met the whole family, and he grew! Chapter 1 complete!",
+  "Ekqo grew!",
+  "Explore the kitchen!",
+  "Explore the bathroom!",
+  "Explore the living room!",
+  "Choose a quest.",
 ];
 
 /** Drops stage directions like "(very quietly)", as LineText.CleanMeaning does. */
@@ -182,6 +198,13 @@ export function collectEnglish(bundle: Bundle): Clip[] {
         if (line?.prompt) add(line.support);
         for (const t of line?.tap_support ?? []) add(t);
         for (const t of line?.wrong_support ?? []) add(t);
+        add(step.task);
+        add(line?.reply_support);
+      } else if (step.type === "care") {
+        add(step.task);
+        for (const c of step.choices ?? []) add(eq.lines?.[`${step.id}.${c.id}`]?.support ?? c.meaning);
+      } else if (step.type === "stage") {
+        add(line?.support ?? cleanMeaning(step.meaning));
       } else if (step.type === "discover") add(discoveries.get(step.discovery)?.meaning ?? step.discovery);
       else if (step.type === "reward") {
         for (const a of step.abilities ?? []) add(abilities.get(a)?.meaning ?? a);

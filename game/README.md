@@ -54,11 +54,11 @@ answers, the end-of-quest review, the word book and the glowing jar. It runs on 
 quest engine and the Burmese content bundle. The code is in `Assets/Ekqo/Game/Quest`.
 
 1. Open `game/` in Unity and wait for it to finish compiling. The Console should have no red lines.
-2. To try it in the editor: **Ekqo → Play Quest 1 here** (press Play again to stop). The
+2. To try it in the editor: **Ekqo → Play Chapter 1 here** (press Play again to stop). The
    editor has no voice, and the child's name is "Su".
-3. For tablets: **Ekqo → Build Quest 1 for tablets**. It writes the web build to `site/quest1/`.
+3. For tablets: **Ekqo → Build Chapter 1 for tablets**. It writes the web build to `site/chapter1/` (Quests 1-4 with the chapter map).
 4. Commit and push it, the same way as the text test.
-5. A few minutes later, open https://kyawsawhtoon.github.io/ekqo/quest1/ on the tablet.
+5. A few minutes later, open https://kyawsawhtoon.github.io/ekqo/chapter1/ on the tablet.
    The bottom-left corner shows the build time, so you can tell a new build from a cached one.
 
 **Answers are taps for now.** Each say step shows the right phrase and one other phrase.
@@ -67,7 +67,7 @@ The child says it out loud and taps it. Speech recognition plugs in here later (
 **Voice.** Every line, word and answer is pre-recorded with Azure's Burmese neural voices
 (the voices in `content/editions/my/edition.yaml`). Run **Actions → Render voice → Run workflow**
 on GitHub after content changes; it records only new or changed lines into
-`Assets/StreamingAssets/voice/my/` and commits them. Then pull and rebuild Quest 1. It needs the
+`Assets/StreamingAssets/voice/my/` and commits them. Then pull and rebuild Chapter 1. It needs the
 repository secrets `AZURE_SPEECH_KEY` and `AZURE_SPEECH_REGION` (your Azure Speech resource →
 Keys and Endpoint). To record on your own computer instead: `pnpm content:build`, then
 `AZURE_SPEECH_KEY=... AZURE_SPEECH_REGION=... pnpm voice:render`. Lines without a clip fall

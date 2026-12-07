@@ -175,6 +175,14 @@ for (const ed of existsSync(editionsDir) ? readdirSync(editionsDir) : []) {
         if (t.clue && !t.picture) err(`${file}#${s.id}`, `clue ${t.id} needs a picture`);
       }
     }
+    // Care choices have Ekqo's reaction under "<step>.<choice>".
+    for (const s of q.steps) if (s.type === "care") for (const c of s.choices ?? []) {
+      const key = `${s.id}.${c.id}`;
+      stepIds.add(key);
+      const l = eq.lines[key];
+      if (l?.text) scriptCheck(`${file}#${key}`, l.text);
+      if (!c.concept && !c.picture) err(`${file}#${s.id}`, `choice ${c.id} needs a concept or a picture`);
+    }
     for (const s of q.steps) if (s.type === "scene") for (const t of s.explore ?? []) {
       const key = `${s.id}.${t.id}`;
       stepIds.add(key);
@@ -194,6 +202,9 @@ for (const ed of existsSync(editionsDir) ? readdirSync(editionsDir) : []) {
       for (const t of l?.tap ?? []) if (!l?.accept?.includes(t)) err(`${file}#${s.id}`, `tap answer ${t} is not in accept`);
       if (l?.tap_support && l.tap_support.length !== (l.tap ?? []).length) err(`${file}#${s.id}`, `tap_support needs one meaning for each tap answer`);
       (l?.wrong ?? []).forEach((t) => scriptCheck(`${file}#${s.id}`, t));
+      if (l?.reply) scriptCheck(`${file}#${s.id}`, l.reply);
+      if (l?.tap_picture && l.tap_picture.length !== (l.tap ?? []).length) err(`${file}#${s.id}`, `tap_picture needs one picture for each tap answer`);
+      if (l?.wrong_picture && l.wrong_picture.length !== (l.wrong ?? []).length) err(`${file}#${s.id}`, `wrong_picture needs one picture for each wrong answer`);
       if (l?.wrong_support && l.wrong_support.length !== (l.wrong ?? []).length) err(`${file}#${s.id}`, `wrong_support needs one meaning for each wrong answer`);
       for (const t of l?.wrong ?? []) if (l?.accept?.includes(t)) err(`${file}#${s.id}`, `wrong answer ${t} is also accepted`);
     }

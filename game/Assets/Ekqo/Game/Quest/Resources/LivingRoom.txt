@@ -1,0 +1,31 @@
+# The living room, with the bedroom next door through the doorway (Quest 4). Same format as
+# Kitchen.txt. The family stand at @mom, @dad, @grandma and @grandpa around the dinner table;
+# at bedtime Ekqo goes to @ekqo_bed and the child walks to @bedside.
+base floor_wood
+legend W=wall_in n=window_in p=photo I=wall_side v=tv g=plant s=sofa_l S=sofa_r h=chair t=table_food_l T=table_food_r r=rug B=bed_top b=bed_bottom L=lamp .=floor_wood
+WWWpWWWnWWWWWWWnWW
+Iv........g.I.B.LI
+I...........I.b..I
+I.sS........I....I
+I.....hh....I....I
+I....htTh...I....I
+I...........I....I
+I..rrr...........I
+I...........I....I
+I...........I....I
+@start 9 8
+@ekqo 10 8
+@mom 6 4
+@dad 7 4
+@grandma 5 5
+@grandpa 8 5
+@focus 7 5
+@ekqo_bed 14 1
+@bedside 15 2
+@thing photo 3 0
+@thing tv 1 1
+@thing sofa 2 3
+@thing plant 10 1
+@thing table 6 5
+@thing bed 14 1
+@thing lamp 16 1

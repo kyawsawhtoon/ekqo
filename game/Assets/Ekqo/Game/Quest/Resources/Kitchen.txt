@@ -1,0 +1,27 @@
+# Grandma's kitchen in the morning (Quest 2). One letter per 32x32 tile, as in Garden.txt.
+# "base" is the tile drawn under everything. "@thing id column row" places a thing the child can
+# look at (content/core/quests/q02.yaml). @start is where the child starts, @ekqo where Ekqo
+# starts (he follows the child), @grandma where she stands, @ekqo_after where Ekqo sits once
+# the child reaches the table, and @focus where the camera looks while they talk.
+base floor_wood
+legend W=wall_in n=window_in I=wall_side f=fridge c=counter s=stove u=cups t=table_food_l T=table_food_r h=chair .=floor_wood
+WWWnWWWWWWnWWW
+Ifccsccuc....I
+I............I
+I............I
+I....hh......I
+I....tT......I
+I............I
+I............I
+I............I
+I............I
+@start 10 8
+@ekqo 11 8
+@grandma 7 5
+@ekqo_after 5 4
+@focus 6 5
+@thing window 3 0
+@thing fridge 1 1
+@thing stove 4 1
+@thing cups 7 1
+@thing table 5 5

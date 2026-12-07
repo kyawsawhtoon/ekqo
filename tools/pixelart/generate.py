@@ -912,6 +912,708 @@ sprite("page", pic_page())
 sprite("jar", pic_jar())
 
 
+# ---------------------------------------------------------------- Chapter 1 rooms (Q2-Q4)
+# Grandma's kitchen, the bathroom, and the living room with the bedroom next door. Seen from
+# above like the garden: floors to walk on, the back wall along the top, furniture on the floor.
+
+def floor_wood():
+    a = Art(32, fill="j")
+    for y0 in range(0, 32, 8):
+        a.rect(0, y0 + 7, 31, y0 + 7, "o")
+        off = 0 if (y0 // 8) % 2 == 0 else 16
+        a.rect(off + 11, y0, off + 11, y0 + 6, "o")
+        a.set((off + 4) % 32, y0 + 3, "z")
+    return a
+
+
+def floor_tile():
+    a = Art(32, fill="i")
+    for y in range(0, 32, 16):
+        for x in range(0, 32, 16):
+            if (x + y) // 16 % 2 == 0:
+                a.rect(x, y, x + 15, y + 15, "c")
+    a.rect(0, 15, 31, 15, "a"); a.rect(15, 0, 15, 31, "a")
+    a.rect(0, 31, 31, 31, "a"); a.rect(31, 0, 31, 31, "a")
+    return a
+
+
+def rug():
+    a = Art(32, fill="n")
+    a.rect(0, 0, 31, 1, "N"); a.rect(0, 30, 31, 31, "N")
+    for x in range(2, 30, 6):
+        a.rect(x, 10, x + 2, 12, "f"); a.rect(x + 3, 19, x + 5, 21, "y")
+    return a
+
+
+def wall_in():
+    a = Art(32, fill="w")
+    for x in range(0, 32, 8):
+        a.rect(x, 0, x, 25, "i")
+    a.rect(0, 26, 31, 28, "o")
+    a.rect(0, 26, 31, 26, "j")
+    a.rect(0, 29, 31, 31, "O")
+    return a
+
+
+def window_in():
+    a = wall_in()
+    a.rect(5, 3, 26, 22, "k")
+    a.rect(6, 4, 25, 21, "c")
+    a.rect(6, 16, 25, 21, "l")
+    a.ellipse(20, 9, 3, 3, "y")
+    a.rect(15, 4, 16, 21, "o")
+    a.rect(6, 12, 25, 13, "o")
+    a.rect(4, 22, 27, 24, "j")
+    return a
+
+
+def photo():
+    a = wall_in()
+    a.rect(7, 4, 24, 21, "k")
+    a.rect(8, 5, 23, 20, "Y")
+    a.rect(10, 7, 21, 18, "c")
+    for x, c in ((12, "h"), (16, "a"), (20, "H")):
+        a.ellipse(x, 12, 1.8, 1.8, "s"); a.set(x, 10, c); a.set(x - 1, 10, c)
+        a.rect(x - 2, 15, x + 1, 18, "t" if c != "a" else "n")
+    return a
+
+
+def mirror():
+    a = wall_in()
+    a.ellipse(16, 12, 9, 10, "k")
+    a.ellipse(16, 12, 8, 9, "c")
+    a.line(11, 8, 15, 4, "F"); a.line(12, 11, 18, 5, "F")
+    return a
+
+
+def towel_rail():
+    a = wall_in()
+    a.rect(4, 6, 27, 7, "A")
+    a.rect(8, 7, 23, 22, "f")
+    a.shade("f", "M", "F", 1)
+    a.rect(8, 18, 23, 19, "F")
+    a.outline("k")
+    return a
+
+
+def counter(top="a"):
+    a = Art(32, fill="o")
+    a.rect(0, 0, 31, 13, top)
+    a.rect(0, 13, 31, 13, "A")
+    a.rect(2, 16, 14, 29, "j"); a.rect(17, 16, 29, 29, "j")
+    a.rect(12, 21, 13, 23, "A"); a.rect(18, 21, 19, 23, "A")
+    a.rect(0, 30, 31, 31, "O")
+    return a
+
+
+def stove():
+    a = counter("A")
+    for cx in (9, 23):
+        a.ellipse(cx, 7, 5, 4, "k"); a.ellipse(cx, 7, 3, 2.5, "C")
+    a.ellipse(23, 5, 6, 4.5, "a"); a.rect(17, 3, 29, 6, "a"); a.rect(18, 0, 28, 2, "A")
+    a.set(21, 0, "F"); a.set(25, 0, "F")
+    return a
+
+
+def fridge():
+    a = Art(32, fill="F")
+    a.rect(0, 0, 31, 31, "i")
+    a.rect(1, 0, 30, 30, "F")
+    a.rect(1, 12, 30, 12, "a")
+    a.rect(25, 3, 26, 9, "A"); a.rect(25, 15, 26, 24, "A")
+    a.rect(6, 4, 9, 7, "y"); a.rect(12, 17, 15, 20, "C")
+    a.rect(0, 31, 31, 31, "A")
+    return a
+
+
+def cups():
+    a = counter()
+    for x, c in ((5, "b"), (13, "C"), (21, "Q")):
+        a.rect(x, 2, x + 5, 10, c); a.rect(x + 6, 4, x + 7, 7, c)
+        a.rect(x + 1, 2, x + 4, 3, "c")
+    return a
+
+
+def table(food=False, part="l"):
+    a = Art(32, fill="j")
+    a.rect(0, 0, 31, 1, "z")
+    a.rect(0, 26, 31, 27, "O")
+    if part == "l":
+        a.rect(0, 0, 0, 27, "O")
+    else:
+        a.rect(31, 0, 31, 27, "O")
+    a.rect(2 if part == "l" else 26, 28, 5 if part == "l" else 29, 31, "O")
+    if food:
+        for cx, cy, c in ((10, 9, "F"), (22, 17, "y")) if part == "l" else ((10, 17, "C"), (22, 9, "F")):
+            a.ellipse(cx, cy, 6, 4.5, "i"); a.ellipse(cx, cy, 4, 3, c)
+    return a
+
+
+def chair():
+    a = Art(32)
+    a.rect(8, 10, 23, 24, "o")
+    a.rect(8, 4, 23, 9, "O")
+    a.rect(9, 25, 11, 29, "O"); a.rect(20, 25, 22, 29, "O")
+    a.shade("o", "O", "j", 1)
+    a.outline("k")
+    return a
+
+
+def sink():
+    a = counter("i")
+    a.ellipse(16, 7, 10, 5, "a"); a.ellipse(16, 7, 8, 3.5, "c")
+    a.rect(15, 0, 17, 3, "A")
+    a.rect(24, 9, 29, 12, "f"); a.rect(25, 9, 28, 9, "F")   # the soap
+    return a
+
+
+def tub(part):
+    a = Art(32, fill="F")
+    a.rect(0, 0, 31, 31, "F")
+    inner = (5, 5, 31, 26) if part == "l" else (0, 5, 26, 26)
+    a.rect(*inner, "c")
+    a.rect(inner[0], inner[1], inner[2], inner[1] + 1, "b")
+    a.rect(0, 31, 31, 31, "a")
+    if part == "l":
+        a.rect(0, 0, 0, 31, "a"); a.rect(2, 12, 3, 18, "A")
+    else:
+        a.rect(31, 0, 31, 31, "a")
+        for x, y in ((6, 10), (12, 16), (18, 9), (9, 21)):
+            a.ellipse(x, y, 2.5, 2.5, "F"); a.set(x - 1, y - 1, "c")
+    return a
+
+
+def duck():
+    a = floor_tile()
+    d = Art(32)
+    d.ellipse(16, 20, 8, 6, "y"); d.ellipse(11, 12, 5, 5, "y")
+    d.rect(4, 12, 7, 13, "Y")
+    d.shade("y", "Y", "F", 1)
+    d.set(10, 11, "k")
+    d.outline("k")
+    a.paste(d, 0, 0)
+    return a
+
+
+def sofa(part):
+    a = Art(32)
+    a.rect(0, 2, 31, 12, "C")
+    a.rect(0, 13, 31, 26, "m")
+    if part == "l":
+        a.rect(0, 2, 5, 28, "C")
+    else:
+        a.rect(26, 2, 31, 28, "C")
+    a.rect(0, 27, 31, 28, "R")
+    a.shade("m", "C", "F", 1)
+    a.outline("k")
+    return a
+
+
+def tv():
+    a = Art(32)
+    a.rect(2, 16, 29, 30, "o"); a.rect(2, 16, 29, 16, "j")
+    a.rect(4, 2, 27, 15, "k"); a.rect(6, 4, 25, 13, "B")
+    a.line(8, 6, 12, 6, "c")
+    a.rect(14, 15, 17, 16, "A")
+    a.outline("k")
+    return a
+
+
+def plant():
+    a = Art(32)
+    a.poly([(10, 21), (22, 21), (20, 30), (12, 30)], "r")
+    a.shade("r", "R", "q", 1)
+    for cx, cy, rx, ry in ((16, 12, 7, 8), (10, 15, 5, 4), (22, 15, 5, 4), (16, 5, 4, 4)):
+        a.ellipse(cx, cy, rx, ry, "d")
+    a.shade("d", "D", "L", 2)
+    a.outline("k")
+    return a
+
+
+def lamp():
+    a = Art(32)
+    a.rect(15, 12, 16, 28, "A")
+    a.ellipse(16, 29, 6, 2, "A")
+    a.poly([(9, 12), (23, 12), (20, 3), (12, 3)], "y")
+    a.shade("y", "Y", "F", 1)
+    a.outline("k")
+    return a
+
+
+def bed(part):
+    a = Art(32, fill="o")
+    a.rect(2, 0 if part == "bottom" else 2, 29, 31 if part == "top" else 27, "F" if part == "top" else "b")
+    if part == "top":
+        a.rect(0, 0, 31, 3, "O")
+        a.rect(6, 6, 25, 15, "i")
+        a.shade("i", "a", None, 1)
+        a.rect(2, 20, 29, 31, "b")
+        a.rect(2, 20, 29, 21, "c")
+    else:
+        a.shade("b", "B", "c", 1)
+        a.rect(0, 28, 31, 31, "O")
+    a.rect(0, 0, 1, 31, "O"); a.rect(30, 0, 31, 31, "O")
+    return a
+
+
+def wall_side():
+    """The wall between the living room and the bedroom, seen from above."""
+    a = Art(32, fill="j")
+    a.rect(10, 0, 21, 31, "w")
+    a.rect(10, 0, 11, 31, "i"); a.rect(20, 0, 21, 31, "W")
+    a.rect(9, 0, 9, 31, "k"); a.rect(22, 0, 22, 31, "k")
+    return a
+
+
+for name, art in (
+    ("floor_wood", floor_wood()), ("floor_tile", floor_tile()), ("rug", rug()),
+    ("wall_in", wall_in()), ("window_in", window_in()), ("photo", photo()), ("mirror", mirror()),
+    ("towel_rail", towel_rail()), ("counter", counter()), ("stove", stove()), ("fridge", fridge()),
+    ("cups", cups()), ("table_l", table(False, "l")), ("table_r", table(False, "r")),
+    ("table_food_l", table(True, "l")), ("table_food_r", table(True, "r")), ("chair", chair()),
+    ("sink", sink()), ("tub_l", tub("l")), ("tub_r", tub("r")), ("duck", duck()),
+    ("sofa_l", sofa("l")), ("sofa_r", sofa("r")), ("tv", tv()), ("plant", plant()),
+    ("lamp", lamp()), ("bed_top", bed("top")), ("bed_bottom", bed("bottom")), ("wall_side", wall_side()),
+):
+    sprite(name, art)
+
+
+# ---------------------------------------------------------------- the family (Q2-Q4)
+# Grown-ups are taller than the child (32 x 44), drawn facing the camera.
+
+def person(hair, hair_dark, top, top_dark, top_light, bottom, style, grey=False):
+    a = Art(32, 44)
+    # legs and shoes
+    a.rect(11, 36, 14, 41, bottom); a.rect(17, 36, 20, 41, bottom)
+    a.rect(10, 41, 14, 42, "k"); a.rect(17, 41, 21, 42, "k")
+    if style in ("grandma", "mom"):
+        a.poly([(8, 25), (23, 25), (25, 39), (6, 39)], top)    # a long dress / longyi
+        a.rect(8, 33, 23, 39, bottom if style == "grandma" else top)
+    # body and arms
+    a.rect(9, 22, 22, 34, top)
+    a.rect(6, 23, 8, 32, top); a.rect(23, 23, 25, 32, top)
+    a.rect(6, 33, 8, 34, "s"); a.rect(23, 33, 25, 34, "s")
+    # head
+    a.ellipse(16, 12, 9, 9.5, "s")
+    if style == "grandma":
+        a.ellipse(16, 7, 9.5, 5, hair); a.ellipse(16, 2.5, 4, 3, hair)     # a bun
+    elif style == "mom":
+        a.ellipse(16, 7, 10, 5.5, hair); a.rect(6, 7, 8, 24, hair); a.rect(23, 7, 25, 24, hair)
+    elif style == "grandpa":
+        a.ellipse(16, 5, 8, 3, hair); a.rect(7, 7, 8, 12, hair); a.rect(23, 7, 24, 12, hair)
+    else:  # dad
+        a.ellipse(16, 6, 9.5, 4.5, hair); a.rect(7, 6, 8, 11, hair); a.rect(23, 6, 24, 11, hair)
+    a.shade(hair, hair_dark, None, 1)
+    eye(a, 12, 11, 3); eye(a, 18, 11, 3)
+    if style in ("grandma", "grandpa"):
+        for x in (10, 17):   # round glasses
+            a.rect(x + 1, 9, x + 3, 9, "A"); a.rect(x + 1, 15, x + 3, 15, "A")
+            a.rect(x, 10, x, 14, "A"); a.rect(x + 4, 10, x + 4, 14, "A")
+        a.rect(15, 11, 16, 11, "A")
+    a.rect(9, 16, 10, 16, "m"); a.rect(21, 16, 22, 16, "m")
+    a.rect(14, 18, 17, 18, "S"); a.set(13, 17, "S"); a.set(18, 17, "S")
+    if style == "grandpa":
+        a.rect(13, 19, 18, 20, hair)          # a moustache
+    a.shade(top, top_dark, top_light, 1)
+    a.outline("k")
+    return a
+
+
+PEOPLE = {
+    "grandma": person("a", "A", "n", "N", "F", "M", "grandma"),
+    "grandpa": person("a", "A", "w", "W", "i", "o", "grandpa"),
+    "mom":     person("h", "H", "f", "M", "F", "f", "mom"),
+    "dad":     person("H", "k", "b", "B", "c", "O", "dad"),
+}
+for name, art in PEOPLE.items():
+    sprite(name, art)
+
+
+def portrait(name, bg):
+    """A family member's face on a card (the word pictures for mother, father...)."""
+    a = Art(32, fill=".")
+    a.ellipse(16, 17, 15, 15, bg)
+    p = PEOPLE[name]
+    head = Art(32)
+    for y in range(0, 26):
+        for x in range(32):
+            head.set(x, y + 5, p.get(x, y))
+    a.paste(head, 0, 0)
+    return a
+
+
+# ---------------------------------------------------------------- Chapter 1 word pictures
+
+def pic_rice():
+    a = card()
+    a.ellipse(16, 22, 13, 6, "i"); a.ellipse(16, 21, 10, 4, "a")
+    a.ellipse(16, 16, 9, 7, "F")
+    a.shade("F", "i", None, 1)
+    for x, y in ((12, 13), (17, 11), (20, 16), (14, 18)):
+        a.set(x, y, "a")
+    a.outline("k")
+    return a
+
+
+def pic_bread():
+    a = card()
+    a.ellipse(16, 12, 11, 7, "j"); a.rect(5, 12, 27, 26, "j")
+    a.shade("j", "o", "z", 2)
+    a.rect(9, 14, 23, 24, "z")
+    a.outline("k")
+    return a
+
+
+def pic_fruit():
+    """Ekqo's favourite: a round, sour, yellow-green fruit."""
+    a = card()
+    a.ellipse(16, 18, 11, 10, "L")
+    a.shade("L", "Q", "y", 2)
+    a.rect(15, 4, 16, 8, "O")
+    a.ellipse(21, 6, 4, 2, "d")
+    a.set(11, 13, "F"); a.set(12, 12, "F")
+    a.outline("k")
+    return a
+
+
+def pic_water():
+    a = card()
+    a.poly([(8, 6), (24, 6), (22, 28), (10, 28)], "c")
+    a.rect(9, 12, 23, 27, "b")
+    a.shade("b", "B", "c", 1)
+    a.rect(10, 8, 11, 20, "F")
+    a.outline("k")
+    return a
+
+
+def pic_milk():
+    a = card()
+    a.poly([(10, 10), (22, 10), (22, 29), (10, 29)], "F")
+    a.poly([(10, 10), (13, 4), (19, 4), (22, 10)], "i")
+    a.rect(10, 16, 22, 22, "b")
+    a.ellipse(16, 19, 2, 2, "F")
+    a.outline("k")
+    return a
+
+
+def pic_egg():
+    a = card()
+    a.ellipse(16, 17, 10, 12, "i")
+    a.shade("i", "W", "F", 2)
+    a.outline("k")
+    return a
+
+
+def pic_soup():
+    a = card()
+    a.poly([(4, 15), (28, 15), (23, 27), (9, 27)], "C")
+    a.shade("C", "R", None, 1)
+    a.ellipse(16, 15, 12, 3.5, "Y")
+    a.set(12, 15, "Q"); a.set(19, 14, "Q"); a.set(16, 16, "F")
+    a.outline("k")
+    for x in (11, 16, 21):
+        a.set(x, 9, "a"); a.set(x + 1, 8, "a"); a.set(x, 7, "a")
+    return a
+
+
+def pic_spicy():
+    """A red chili."""
+    a = card()
+    a.poly([(6, 10), (12, 7), (20, 12), (26, 24), (24, 27), (15, 19)], "C")
+    a.shade("C", "R", "m", 1)
+    a.rect(5, 6, 8, 10, "Q"); a.rect(3, 4, 5, 6, "G")
+    a.outline("k")
+    for x, y in ((24, 6), (28, 10), (20, 4)):
+        a.set(x, y, "Y"); a.set(x + 1, y - 1, "Y")
+    return a
+
+
+def pic_hungry():
+    """A tummy that rumbles."""
+    a = card()
+    a.ellipse(16, 17, 11, 11, "s")
+    a.shade("s", "S", None, 1)
+    a.ellipse(16, 18, 1.5, 1.5, "S")
+    a.outline("k")
+    for y in (8, 16, 24):
+        a.line(1, y - 1, 3, y + 1, "A"); a.line(29, y - 1, 31, y + 1, "A")
+    return a
+
+
+def pic_drink():
+    a = pic_water()
+    a.line(19, 1, 16, 14, "C"); a.line(20, 1, 17, 14, "C")
+    return a
+
+
+def pic_tasty():
+    """Yummy: a happy face licking its lips."""
+    a = card()
+    face(a)
+    a.rect(10, 13, 13, 13, "k"); a.rect(19, 13, 22, 13, "k")
+    a.line(10, 19, 13, 22, "k"); a.line(13, 22, 19, 22, "k"); a.line(19, 22, 22, 19, "k")
+    a.rect(18, 22, 20, 24, "f")
+    return a
+
+
+def pic_like():
+    """I like it: a big heart."""
+    return pic_heart()
+
+
+def pic_head():
+    a = card()
+    face(a)
+    a.ellipse(16, 8, 12, 6, "h")
+    a.shade("h", "H", "u", 1)
+    for x in (11, 21):
+        a.rect(x, 15, x, 17, "k")
+    a.rect(14, 21, 18, 21, "k")
+    a.outline("k")
+    a.line(26, 3, 30, 1, "Y"); a.line(27, 6, 31, 6, "Y")
+    return a
+
+
+def pic_face():
+    a = card()
+    face(a)
+    for x in (11, 21):
+        a.rect(x - 1, 13, x + 1, 15, "k"); a.set(x, 13, "F")
+    a.rect(15, 17, 16, 18, "S")
+    a.line(12, 21, 15, 23, "k"); a.line(15, 23, 17, 23, "k"); a.line(17, 23, 20, 21, "k")
+    a.rect(8, 19, 9, 19, "m"); a.rect(23, 19, 24, 19, "m")
+    return a
+
+
+def hand(flip=False):
+    """An open hand, fingers up, thumb out to the side."""
+    h = Art(16, 30)
+    h.ellipse(8, 20, 6, 6.5, "s")
+    for x, top in ((3, 8), (6, 5), (9, 4), (12, 7)):
+        h.rect(x, top, x + 1, 18, "s")
+        h.set(x, top - 1, "s") if False else None
+    h.poly([(1, 19), (0, 13), (2, 12), (4, 18)], "s")
+    h.rect(5, 26, 11, 29, "s")
+    h.shade("s", "S", None, 1)
+    h.outline("k")
+    return h.mirror() if flip else h
+
+
+def pic_hands():
+    a = card()
+    a.paste(hand(), 1, 1)
+    a.paste(hand(True), 15, 1)
+    return a
+
+
+def pic_feet():
+    a = card()
+    for ox in (2, 16):
+        f = Art(32)
+        f.ellipse(8, 18, 5, 9, "s")
+        for i, x in enumerate((4, 6, 8, 10, 12)):
+            f.ellipse(x, 8 - (1 if i == 0 else 0), 1.3, 1.5, "s")
+        f.shade("s", "S", None, 1)
+        f.outline("k")
+        a.paste(f, ox, 0)
+    return a
+
+
+def pic_soap():
+    a = card()
+    a.ellipse(16, 20, 12, 7, "f")
+    a.shade("f", "M", "F", 2)
+    a.outline("k")
+    for x, y, r in ((9, 9, 3), (17, 6, 2.5), (24, 10, 2)):
+        a.ellipse(x, y, r, r, "c"); a.set(int(x - 1), int(y - 1), "F")
+    return a
+
+
+def pic_wash():
+    a = pic_hands()
+    for x, y in ((5, 3), (14, 2), (25, 4), (29, 26), (2, 28)):
+        a.ellipse(x, y, 2, 2, "c"); a.set(x, y - 1, "F")
+    return a
+
+
+def pic_towel():
+    a = card()
+    a.rect(4, 6, 27, 27, "f")
+    a.rect(4, 21, 27, 23, "F")
+    a.shade("f", "M", "F", 1)
+    a.rect(4, 4, 27, 5, "A")
+    a.outline("k")
+    return a
+
+
+def pic_bubbles():
+    a = card()
+    for x, y, r in ((10, 20, 7), (22, 12, 6), (22, 25, 4), (8, 7, 3)):
+        a.ellipse(x, y, r, r, "c")
+        a.ellipse(x, y, r - 1.5, r - 1.5, ".")
+        a.set(int(x - r / 2), int(y - r / 2), "F")
+    a.outline("b")
+    return a
+
+
+def pic_clean():
+    a = card()
+    face(a)
+    a.rect(10, 13, 13, 13, "k"); a.set(9, 14, "k"); a.set(14, 14, "k")
+    a.rect(19, 13, 22, 13, "k"); a.set(18, 14, "k"); a.set(23, 14, "k")
+    a.line(11, 20, 14, 22, "k"); a.line(14, 22, 18, 22, "k"); a.line(18, 22, 21, 20, "k")
+    for x, y in ((3, 4), (27, 5), (28, 26), (4, 26)):
+        a.set(x, y, "y"); a.set(x + 1, y, "Y"); a.set(x - 1, y, "Y"); a.set(x, y + 1, "Y"); a.set(x, y - 1, "Y")
+    return a
+
+
+def pic_dirty():
+    a = card()
+    face(a)
+    for x in (11, 21):
+        a.rect(x, 13, x, 15, "k")
+    a.rect(13, 21, 19, 21, "k")
+    for x, y, r in ((9, 9, 2.5), (22, 20, 3), (12, 23, 2), (24, 10, 1.6)):
+        a.ellipse(x, y, r, r, "O")
+    return a
+
+
+def pic_bed():
+    a = card()
+    a.rect(3, 12, 6, 28, "o"); a.rect(26, 18, 28, 28, "o")
+    a.rect(5, 19, 27, 24, "b"); a.rect(5, 16, 12, 19, "F")
+    a.shade("b", "B", "c", 1)
+    a.outline("k")
+    return a
+
+
+def pic_lamp():
+    a = card()
+    l = lamp()
+    a.paste(l, 0, 0)
+    for x0, y0, x1, y1 in ((3, 4, 6, 6), (26, 4, 29, 6), (2, 12, 5, 12), (27, 12, 30, 12)):
+        a.line(x0, y0, x1, y1, "Y")
+    return a
+
+
+def pic_im_fine():
+    """I'm fine: a big open smile."""
+    a = card()
+    face(a)
+    for x in (11, 21):
+        a.rect(x, 12, x, 15, "k")
+    a.rect(10, 19, 22, 19, "k"); a.rect(11, 20, 21, 21, "C"); a.rect(12, 22, 20, 22, "k")
+    a.set(10, 20, "k"); a.set(22, 20, "k"); a.set(11, 22, "k"); a.set(21, 22, "k")
+    a.rect(7, 17, 8, 17, "m"); a.rect(24, 17, 25, 17, "m")
+    return a
+
+
+def pic_how_are_you():
+    a = card()
+    face(a)
+    for x in (11, 21):
+        a.rect(x, 13, x, 15, "k")
+    a.line(12, 20, 15, 22, "k"); a.line(15, 22, 17, 22, "k"); a.line(17, 22, 20, 20, "k")
+    a.rect(24, 1, 30, 9, "F"); a.outline("k")
+    a.set(27, 3, "n"); a.set(28, 4, "n"); a.set(27, 5, "n"); a.set(27, 7, "n")
+    return a
+
+
+def pic_good_night():
+    a = card()
+    m = Art(32)
+    m.ellipse(15, 17, 11, 11, "y")
+    m.ellipse(20, 13, 9, 9, ".")
+    m.shade("y", "Y", None, 1)
+    m.outline("k")
+    a.paste(m, 0, 0)
+    for x, y in ((24, 20), (27, 24)):
+        a.line(x, y, x + 3, y, "n"); a.line(x + 3, y, x, y + 3, "n"); a.line(x, y + 3, x + 3, y + 3, "n")
+    return a
+
+
+# Rewards (Q2-Q4)
+def item_bowl():
+    a = card()
+    a.poly([(4, 14), (28, 14), (23, 26), (9, 26)], "f")
+    a.shade("f", "M", "F", 1)
+    a.ellipse(16, 14, 12, 3, "i")
+    a.rect(15, 18, 16, 21, "y"); a.rect(14, 19, 17, 20, "y")
+    a.outline("k")
+    return a
+
+
+def item_bubble_toy():
+    a = card()
+    a.line(6, 28, 15, 15, "o"); a.line(7, 28, 16, 15, "o")
+    a.ellipse(20, 10, 7, 7, "n"); a.ellipse(20, 10, 5, 5, "c")
+    a.outline("k")
+    for x, y in ((28, 22), (25, 27), (8, 6)):
+        a.ellipse(x, y, 2, 2, "c"); a.set(x - 1, y - 1, "F")
+    return a
+
+
+def item_badge():
+    a = card()
+    a.poly([(9, 2), (15, 2), (16, 12), (12, 12)], "b")
+    a.poly([(17, 2), (23, 2), (20, 12), (16, 12)], "C")
+    a.ellipse(16, 20, 9, 9, "y")
+    a.shade("y", "Y", "F", 2)
+    a.rect(15, 15, 16, 25, "Y"); a.rect(11, 19, 20, 20, "Y")
+    a.outline("k")
+    return a
+
+
+def item_outfit():
+    a = card()
+    a.poly([(10, 4), (22, 4), (29, 10), (25, 15), (23, 13), (23, 28), (9, 28), (9, 13), (7, 15), (3, 10)], "t")
+    a.shade("t", "T", "v", 1)
+    a.ellipse(16, 15, 2, 2, "y")
+    a.outline("k")
+    return a
+
+
+for name, art in (
+    ("pic_rice", pic_rice()), ("pic_bread", pic_bread()), ("pic_fruit", pic_fruit()),
+    ("pic_water", pic_water()), ("pic_milk", pic_milk()), ("pic_egg", pic_egg()),
+    ("pic_soup", pic_soup()), ("pic_spicy", pic_spicy()), ("pic_hungry", pic_hungry()),
+    ("pic_drink", pic_drink()), ("pic_tasty", pic_tasty()), ("pic_like", pic_like()),
+    ("pic_head", pic_head()), ("pic_face", pic_face()), ("pic_hands", pic_hands()),
+    ("pic_feet", pic_feet()), ("pic_soap", pic_soap()), ("pic_wash", pic_wash()),
+    ("pic_towel", pic_towel()), ("pic_bubbles", pic_bubbles()), ("pic_clean", pic_clean()),
+    ("pic_dirty", pic_dirty()), ("pic_bed", pic_bed()), ("pic_lamp", pic_lamp()),
+    ("pic_im_fine", pic_im_fine()), ("pic_how_are_you", pic_how_are_you()),
+    ("pic_good_night", pic_good_night()),
+    ("pic_mother", portrait("mom", "c")), ("pic_father", portrait("dad", "c")),
+    ("pic_grandma", portrait("grandma", "l")), ("pic_grandpa", portrait("grandpa", "l")),
+    ("pic_family", pic_house()),
+    ("item_bowl", item_bowl()), ("item_bubble_toy", item_bubble_toy()),
+    ("item_badge", item_badge()), ("item_outfit", item_outfit()),
+):
+    sprite(name, art)
+
+
+def bubble():
+    """A soap bubble that floats up in the bath (Q3)."""
+    a = Art(10, 10)
+    a.ellipse(5, 5, 4.5, 4.5, "c")
+    a.ellipse(5, 5, 3, 3, ".")
+    a.set(3, 3, "F"); a.set(3, 4, "F")
+    return a
+
+
+def note():
+    """A music note while Ekqo hums (Q4)."""
+    a = Art(10, 12)
+    a.rect(6, 1, 7, 8, "k"); a.rect(6, 1, 9, 2, "k")
+    a.ellipse(4.5, 9, 3, 2.2, "k")
+    return a
+
+
+sprite("bubble", bubble())
+sprite("note", note())
+
+
 def main():
     lines = [
         "# Ekqo pixel art (original), made by tools/pixelart/generate.py. One palette, then sprites",

@@ -3,4 +3,52 @@ edition: my
 quest: q04
 say: [family.mother, family.father, family.grandma, family.grandpa, phrase.how_are_you, phrase.im_fine, phrase.good_night]
 hear: [family.family, feel.sleepy, thing.bed, phrase.welcome]
-lines: {}        # TODO: Burmese lines for this quest's line and say/use steps (drafted offline, native-speaker reviewed)
+# Drafted for the Chapter 1 test (7 Dec), to be checked by Kyaw and a native-speaker reviewer.
+lines:
+  dinner:          { text: "ညစာ စားချိန် ရောက်ပြီ။ အက်ကိုက ရှက်နေတယ်။", support: "Dinner time! Ekqo is shy.", status: draft }
+  dinner.photo:    { text: "ငါ့ မိသားစု ဓာတ်ပုံ", support: "A photo of my family!", status: draft }
+  dinner.tv:       { text: "ဖိုးဖိုးရဲ့ တီဗီ အဟောင်း", support: "Grandpa's old TV.", status: draft }
+  dinner.sofa:     { text: "ဆိုဖာ အကြီးကြီး", support: "A big, soft sofa.", status: draft }
+  dinner.plant:    { text: "ဖွားဖွားရဲ့ အပင်လေး စိမ်းနေတာပဲ", support: "Grandma's plant is so green.", status: draft }
+  dinner.table:    { text: "အားလုံး ညစာ စားဖို့ ရောက်နေကြပြီ", support: "Everyone is here for dinner!", status: draft }
+  dinner.after_event: { text: "မကြောက်နဲ့။ ငါ့ မိသားစုနဲ့ မိတ်ဆက်ပေးမယ်", support: "Don't be scared. I'll introduce you to my family.", status: draft }
+  introduce:
+    prompt: "ဒါ ဘယ်သူလဲ"
+    support: "Who is this?"
+    accept: [ဒါ အမေ ပါ, ဒါ အဖေ ပါ, ဒါ အဘွား ပါ, ဒါ အဘိုး ပါ]
+    tap: [ဒါ အမေ ပါ, ဒါ အဖေ ပါ, ဒါ အဘွား ပါ, ဒါ အဘိုး ပါ]
+    tap_support: ["This is my mother", "This is my father", "This is my grandma", "This is my grandpa"]
+    tap_picture: [mother, father, grandma, grandpa]
+    reply: "မင်္ဂလာပါ"
+    reply_support: "Hello!"
+    status: draft
+  welcome:         { text: "ကြိုဆိုပါတယ်", support: "Welcome!", status: draft }
+  how_are_you:
+    prompt: "နေကောင်းလား"
+    support: "How are you?"
+    accept: [နေကောင်းပါတယ်]
+    tap: [နေကောင်းပါတယ်]
+    tap_support: ["I'm fine"]
+    tap_picture: [im_fine]
+    wrong: [ဗိုက်ဆာတယ်]
+    wrong_support: ["I'm hungry"]
+    wrong_picture: [hungry]
+    reply: "ကောင်းတယ် ကောင်းတယ်"
+    reply_support: "Good, good!"
+    status: draft
+  grandpa_joke:    { text: "ဖိုးဖိုးက ရယ်စရာ ပြောတယ်။ အားလုံး ရယ်ကြတယ်။", support: "Grandpa tells a joke. Everyone laughs.", status: draft }
+  dinner_hum:      { text: "အက်ကိုက စားရင်း သီချင်း ညည်းတယ်။", support: "Ekqo hums while he eats.", status: draft }
+  bedtime.bed:     { text: "အိပ်ချင်ပြီ...", support: "I'm sleepy...", status: draft }
+  bedtime.lamp:    { text: "မှောင်သွားပြီ...", support: "It's dark now...", status: draft }
+  say_good_night:
+    accept: [အိပ်တော့]
+    tap: [အိပ်တော့]
+    tap_support: ["Good night"]
+    tap_picture: [good_night]
+    wrong: [မင်္ဂလာပါ]
+    wrong_support: ["Hello"]
+    reply: "အိပ်တော့..."
+    reply_support: "Good night..."
+    status: draft
+  tuck_in:         { text: "အက်ကိုက ဇောက်ထိုး လှည့်ပြီး အိပ်ပျော်သွားတယ်။", support: "Ekqo flips over and sleeps upside down.", status: draft }
+  grow:            { text: "ကြင်နာတဲ့ စကားလေးတွေကြောင့် အက်ကို ကြီးလာတယ်!", support: "All the kind words make Ekqo grow!", status: draft }

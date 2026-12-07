@@ -1,4 +1,6 @@
 # Q3. Bath Time. Storyboard 10.2.
+# Built for the Chapter 1 test (Kyaw, 7 Dec): the child looks around the bathroom first, then
+# Mom runs the bath and they go to the tub.
 schema: ekqo.quest/1
 id: q03
 chapter: ch1
@@ -15,13 +17,30 @@ discoveries: [ekqo.loves_bubbles]
 rewards: [bubble_toy]
 music: bath_tune
 steps:
-  - { id: still_muddy,  type: scene, meaning: "Ekqo is still covered in garden mud. The parent runs a bath." }
+  - id: still_muddy
+    type: scene
+    meaning: "Ekqo is still covered in garden mud. The parent runs a bath."
+    effect: bath
+    explore:
+      - { id: mirror, meaning: "I can see us in the mirror!" }
+      - { id: soap,   concept: thing.soap, meaning: "This is soap." }
+      - { id: towel,  concept: thing.towel, meaning: "A big, soft towel." }
+      - { id: duck,   meaning: "A little toy duck!" }
+      - { id: tub,    meaning: "The bath is ready!", goal: true }
+  - { id: mom_wash,     type: line, speaker: parent, meaning: "Wash him with soap, okay?" }
   - { id: teach_body,   type: teach, concepts: [body.head, body.face, body.hands, body.feet, verb.wash, thing.soap], patterns: [pat.lets_wash] }
-  - { id: wash_parts,   type: use, speaker: ekqo, repeat: 3, meaning: "The child tells Ekqo which part to wash.", expects: { intent: "names a body part to wash", pattern: pat.lets_wash }, ai: { npc_vary: true, judge: meaning } }
-  - { id: bubbles,      type: scene, meaning: "Ekqo discovers soap bubbles and goes wild with joy." }
+  - { id: wash_parts,   type: use, speaker: ekqo, repeat: 3, task: "Tell Ekqo what to wash.", meaning: "The child tells Ekqo which part to wash.", expects: { intent: "names a body part to wash", pattern: pat.lets_wash }, ai: { npc_vary: true, judge: meaning } }
+  - { id: bubbles,      type: scene, effect: bubbles, meaning: "Ekqo discovers soap bubbles and goes wild with joy." }
   - { id: discover_bubbles, type: discover, discovery: ekqo.loves_bubbles }
-  - { id: ask_towel,    type: say, speaker: parent, meaning: "The child asks the parent for a towel.", expects: { intent: "asks for a towel", concepts: [thing.towel, phrase.please_give] }, ai: { npc_vary: true, judge: meaning }, note: "towel is a hear word here; tap fallback carries it" }
-  - { id: say_clean,    type: say, speaker: ekqo, meaning: "The child says 'You're clean now!'.", expects: { intent: "tells Ekqo he is clean", concepts: [state.clean] }, ai: { npc_vary: false, judge: meaning } }
-  - { id: clean_unlock, type: care, action: clean, first_time: true, meaning: "Cleaning unlocks." }
+  - { id: ask_towel,    type: say, speaker: parent, task: "Ask Mom for a towel.", meaning: "The child asks the parent for a towel.", expects: { intent: "asks for a towel", concepts: [thing.towel, phrase.please_give] }, ai: { npc_vary: true, judge: meaning }, note: "towel is a hear word here; tap fallback carries it" }
+  - { id: say_clean,    type: say, speaker: ekqo, task: "Tell Ekqo he is clean now!", meaning: "The child says 'You're clean now!'.", expects: { intent: "tells Ekqo he is clean", concepts: [state.clean] }, ai: { npc_vary: false, judge: meaning } }
+  - id: clean_unlock
+    type: care
+    action: clean
+    first_time: true
+    task: "Dry Ekqo with the towel."
+    meaning: "Cleaning unlocks."
+    choices:
+      - { id: towel, concept: thing.towel, meaning: "Towel", react: dry }
   - { id: review,       type: review }
   - { id: reward,       type: reward, items: [bubble_toy] }
