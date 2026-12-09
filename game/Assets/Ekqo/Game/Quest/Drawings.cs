@@ -160,6 +160,8 @@ namespace Ekqo.Game
         public float Talk;               // mouth moves while a line plays
         public float Happy;              // hop and smile after a right answer
         public float Mud = 1;            // mud spots until his bath (Chapter 1)
+        public float Shake;              // a tummy rumble or a spicy bite: he wobbles side to side
+        public float StageScale = 1;     // bigger at Stage 2 (end of Chapter 1)
         public readonly HaloView Halo = new HaloView();
         private readonly VisualElement _mud;
 
@@ -185,12 +187,13 @@ namespace Ekqo.Game
             _mud.style.display = Mud > 0 ? DisplayStyle.Flex : DisplayStyle.None;
             _mud.style.opacity = Mathf.Clamp01(Mud);
             var bob = Mathf.Sin(time * (Sleepy ? 1.2f : 2.4f)) * (Sleepy ? 1.2f : 2.4f) - Mathf.Abs(Mathf.Sin(time * 10)) * 12 * Happy;
-            Nudge = new Vector2(0, Mathf.Round(bob));
+            Shake = Mathf.MoveTowards(Shake, 0, dt * 0.7f);
+            Nudge = new Vector2(Mathf.Round(Mathf.Sin(time * 45) * 3 * Shake), Mathf.Round(bob));
             var s = Talk > 0 ? Mathf.Abs(Mathf.Sin(time * 14)) * Talk : 0;
-            style.scale = new Scale(new Vector3(1 + 0.04f * s, 1 - 0.04f * s, 1));
+            style.scale = new Scale(new Vector3(StageScale * (1 + 0.04f * s), StageScale * (1 - 0.04f * s), 1));
             Halo.Pos = Pos + (Size - Halo.Size) * 0.5f;
             Halo.Nudge = Nudge;
-            Halo.Strength = 0.35f + Glow * 1.3f;
+            Halo.Strength = (0.35f + Glow * 1.3f) * StageScale;
             Halo.MarkDirtyRepaint();
         }
     }

@@ -10,8 +10,8 @@ using UnityEngine.UIElements;
 namespace Ekqo.Game.Editor
 {
     /// <summary>
-    /// One-click Quest 1 test: makes the Quest 1 scene and builds it for the web into
-    /// ../site/quest1, which the Pages workflow publishes next to the Burmese text test.
+    /// One-click Chapter 1 test (Quests 1-4, with the chapter map): makes the quest scene and
+    /// builds it for the web into ../site/chapter1, which the Pages workflow publishes.
     /// The scene is made fresh on every build, so it never loses its references.
     /// The project's own Web settings are put back afterwards.
     /// </summary>
@@ -22,11 +22,11 @@ namespace Ekqo.Game.Editor
         private const string PanelPath = "Assets/Ekqo/Game/TextTest/Resources/TextTestPanel.asset";
         private const string FontPath = "Assets/Ekqo/Game/Fonts/NotoSansMyanmar-Regular.ttf";
         private const string BundlePath = "Assets/StreamingAssets/content/my/bundle.json";
-        private const string OutputFolder = "../site/quest1";
+        private const string OutputFolder = "../site/chapter1";
         private const string Template = "PROJECT:EkqoQuest";
-        private const string Title = "Quest 1 test";
+        private const string Title = "Chapter 1 test";
 
-        [MenuItem("Ekqo/Build Quest 1 for tablets", priority = 20)]
+        [MenuItem("Ekqo/Build Chapter 1 for tablets", priority = 20)]
         public static void Build()
         {
             if (!File.Exists(BundlePath))
@@ -88,7 +88,7 @@ namespace Ekqo.Game.Editor
                 {
                     // The build time shows in the corner of the game, so you can tell
                     // whether a tablet has the new build or a cached old one.
-                    var stamp = $"Quest 1 build {DateTime.Now:yyyy-MM-dd HH:mm}";
+                    var stamp = $"Chapter 1 build {DateTime.Now:yyyy-MM-dd HH:mm}";
                     var streaming = Path.Combine(output, "StreamingAssets");
                     Directory.CreateDirectory(streaming);
                     File.WriteAllText(Path.Combine(streaming, "build.txt"), stamp);
@@ -96,7 +96,7 @@ namespace Ekqo.Game.Editor
                     var mb = report.summary.totalSize / (1024f * 1024f);
                     Debug.Log($"[Ekqo] {stamp} written to {output} ({mb:0.0} MB).");
                     EditorUtility.DisplayDialog(Title,
-                        $"Done ({mb:0.0} MB). {stamp}.\n\nNow commit and push the site/quest1 folder (see game/README.md). The link updates a few minutes later.",
+                        $"Done ({mb:0.0} MB). {stamp}.\n\nNow commit and push the site/chapter1 folder (see game/README.md). The link updates a few minutes later.",
                         "OK");
                 }
                 else
@@ -118,7 +118,7 @@ namespace Ekqo.Game.Editor
             }
         }
 
-        [MenuItem("Ekqo/Play Quest 1 here", priority = 21)]
+        [MenuItem("Ekqo/Play Chapter 1 here", priority = 21)]
         public static void PlayHere()
         {
             if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;

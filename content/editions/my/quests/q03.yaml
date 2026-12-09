@@ -3,4 +3,49 @@ edition: my
 quest: q03
 say: [body.head, body.face, body.hands, body.feet, verb.wash, thing.soap]
 hear: [body.eyes, body.ears, body.tummy, thing.bubbles, thing.towel, state.dirty, state.clean]
-lines: {}        # TODO: Burmese lines for this quest's line and say/use steps (drafted offline, native-speaker reviewed)
+# Drafted for the Chapter 1 test (7 Dec), to be checked by Kyaw and a native-speaker reviewer.
+lines:
+  still_muddy:          { text: "အက်ကို တစ်ကိုယ်လုံး ရွှံ့တွေ ပေနေတုန်းပဲ။ မေမေက ရေချိုးကန်ထဲ ရေဖြည့်ပေးတယ်။", support: "Ekqo is still covered in mud. Mom runs a bath.", status: draft }
+  still_muddy.mirror:   { text: "မှန်ထဲမှာ ငါတို့ကို မြင်ရတယ်", support: "I can see us in the mirror!", status: draft }
+  still_muddy.soap:     { text: "ဒါ ဆပ်ပြာ", support: "This is soap.", status: draft }
+  still_muddy.towel:    { text: "မျက်နှာသုတ်ပဝါ အကြီးကြီး", support: "A big, soft towel.", status: draft }
+  still_muddy.duck:     { text: "ဘဲ ရုပ်လေး", support: "A little toy duck!", status: draft }
+  still_muddy.tub:      { text: "ရေချိုးလို့ ရပြီ", support: "The bath is ready!", status: draft }
+  still_muddy.after_event: { text: "အက်ကို ညစ်ပတ်နေတယ်။ ရေချိုးရအောင်", support: "Ekqo is dirty! Let's have a bath.", status: draft }
+  mom_wash:      { text: "ဆပ်ပြာနဲ့ ဆေးပေးနော်", support: "Wash him with soap, okay?", status: draft }
+  wash_parts:
+    prompt: "ဘာ ဆေးမလဲ"
+    support: "What shall we wash?"
+    accept: [ခေါင်း ဆေးမယ်, မျက်နှာ ဆေးမယ်, လက် ဆေးမယ်, ခြေထောက် ဆေးမယ်]
+    tap: [ခေါင်း ဆေးမယ်, မျက်နှာ ဆေးမယ်, လက် ဆေးမယ်, ခြေထောက် ဆေးမယ်]
+    tap_support: ["Let's wash your head", "Let's wash your face", "Let's wash your hands", "Let's wash your feet"]
+    tap_picture: [head, face, hands, feet]
+    reply: "ယားတယ်... ဟီး ဟီး"
+    reply_support: "That tickles! Hee hee!"
+    status: draft
+  bubbles:       { text: "ဆပ်ပြာပူဖောင်းလေးတွေ! အက်ကို အရမ်း ပျော်သွားတယ်။", support: "Soap bubbles! Ekqo goes wild with joy.", status: draft }
+  ask_towel:
+    prompt: "ပြီးပြီလား"
+    support: "All done?"
+    accept: [မျက်နှာသုတ်ပဝါ ပေးပါ]
+    tap: [မျက်နှာသုတ်ပဝါ ပေးပါ]
+    tap_support: ["Please give me a towel"]
+    tap_picture: [towel]
+    wrong: [ဆပ်ပြာ ပေးပါ]
+    wrong_support: ["Please give me soap"]
+    wrong_picture: [soap]
+    reply: "ရော့"
+    reply_support: "Here you go."
+    status: draft
+  say_clean:
+    accept: [သန့်သွားပြီ]
+    tap: [သန့်သွားပြီ]
+    tap_support: ["You're clean now!"]
+    tap_picture: [clean]
+    wrong: [ညစ်ပတ်နေတယ်]
+    wrong_support: ["You're dirty"]
+    wrong_picture: [dirty]
+    reply: "ကျေးဇူးပဲ"
+    reply_support: "Thank you!"
+    status: draft
+  clean_unlock.towel: { text: "နွေးတယ်... ပျော့တယ်", support: "So warm and soft...", status: draft }

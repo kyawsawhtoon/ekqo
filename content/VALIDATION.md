@@ -12,7 +12,7 @@ Core: 12 quests, 141 concepts, 20 patterns, 12 discoveries, 5 care actions.
 | Words to hear (sum of quest lists) | 75 |
 | Lexicon entries | 141 |
 | Pattern templates | 20 |
-| Spoken steps with lines | 25 of 62 |
+| Spoken steps with lines | 53 of 79 |
 | Entries still marked draft | 1 |
 
 ## Warnings (content backlog)
@@ -22,4 +22,4 @@ Core: 12 quests, 141 concepts, 20 patterns, 12 discoveries, 5 care actions.
 - ../../content/editions/my/edition.yaml: no name yet for fruit_seller
 - ../../content/editions/my/edition.yaml: no name yet for veg_seller
 - ../../content/editions/my/lexicon.yaml: 141 of 141 entries have no romanization yet
-- ../../content/editions/my: 37 of 62 spoken steps have no Burmese line or accepted answers yet
+- ../../content/editions/my: 26 of 79 spoken steps have no Burmese line or accepted answers yet

@@ -1,0 +1,23 @@
+# The bathroom (Quest 3). Same format as Kitchen.txt. @mom is where Mom stands, @ekqo_after is
+# Ekqo in the bath.
+base floor_tile
+legend W=wall_in m=mirror r=towel_rail I=wall_side k=sink a=tub_l b=tub_r d=duck .=floor_tile
+WWWmWWrWWWWW
+I..k.....abI
+I..........I
+I....d.....I
+I..........I
+I..........I
+I..........I
+I..........I
+I..........I
+@start 2 7
+@ekqo 3 7
+@mom 8 1
+@ekqo_after 9 1
+@focus 9 2
+@thing mirror 3 0
+@thing soap 3 1
+@thing towel 6 0
+@thing duck 5 3
+@thing tub 9 1

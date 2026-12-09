@@ -1,5 +1,6 @@
 using Ekqo.Core.Content;
 using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
 using Newtonsoft.Json.Serialization;
 
 namespace Ekqo.Content
@@ -18,6 +19,17 @@ namespace Ekqo.Content
             NullValueHandling = NullValueHandling.Ignore,
         };
 
-        public static Bundle Parse(string json) => JsonConvert.DeserializeObject<Bundle>(json, Settings);
+        public static Bundle Parse(string json)
+        {
+            var bundle = JsonConvert.DeserializeObject<Bundle>(json, Settings);
+            // A name kept by gender (the parent: မေမေ / ဖေဖေ) becomes one name. Until the profile
+            // asks, the parent is Mom (Chapter 1 test, 7 Dec).
+            var names = bundle?.Edition?.Edition?.Names;
+            if (names != null)
+                foreach (var n in names.Values)
+                    if (n?.Text is JObject byGender)
+                        n.Text = (string)(byGender["female"] ?? byGender["male"]);
+            return bundle;
+        }
     }
 }

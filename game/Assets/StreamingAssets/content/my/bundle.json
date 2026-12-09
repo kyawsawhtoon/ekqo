@@ -1,6 +1,6 @@
 {
  "schema": "ekqo.bundle/1",
- "version": "9af087fefd10",
+ "version": "1f1118a28236",
  "core": {
   "world": {
    "schema": "ekqo.world/1",
@@ -2118,7 +2118,38 @@
      {
       "id": "tummy_rumbles",
       "meaning": "Morning. Ekqo's tummy rumbles loudly. Grandma is surprised but delighted.",
-      "type": "scene"
+      "type": "scene",
+      "effect": "rumble",
+      "explore": [
+       {
+        "id": "window",
+        "meaning": "It's morning! The sun is up."
+       },
+       {
+        "id": "fridge",
+        "meaning": "The fridge is full of food."
+       },
+       {
+        "id": "stove",
+        "meaning": "Something smells good!"
+       },
+       {
+        "id": "cups",
+        "concept": "drink.water",
+        "meaning": "Cups for water."
+       },
+       {
+        "id": "table",
+        "meaning": "Grandma made breakfast!",
+        "goal": true
+       }
+      ]
+     },
+     {
+      "id": "grandma_hello",
+      "meaning": "Oh! Who is this little one? So cute!",
+      "type": "line",
+      "speaker": "grandma"
      },
      {
       "id": "teach_food",
@@ -2152,7 +2183,8 @@
       "ai": {
        "npc_vary": true,
        "judge": "meaning"
-      }
+      },
+      "task": "Ask Ekqo if he is hungry."
      },
      {
       "id": "ask_grandma_food",
@@ -2166,7 +2198,8 @@
       "ai": {
        "npc_vary": true,
        "judge": "meaning"
-      }
+      },
+      "task": "Ask Grandma for some food for Ekqo."
      },
      {
       "id": "ask_grandma_drink",
@@ -2180,14 +2213,50 @@
       "ai": {
        "npc_vary": true,
        "judge": "meaning"
-      }
+      },
+      "task": "Ask Grandma for a drink for Ekqo."
      },
      {
       "id": "try_foods",
       "meaning": "The child tries different foods with Ekqo. Feeding unlocks.",
       "type": "care",
       "action": "feed",
-      "first_time": true
+      "first_time": true,
+      "task": "Feed Ekqo. Try different foods!",
+      "choices": [
+       {
+        "id": "rice",
+        "concept": "food.rice",
+        "meaning": "Rice",
+        "react": "tasty"
+       },
+       {
+        "id": "bread",
+        "concept": "food.bread",
+        "meaning": "Bread",
+        "react": "tasty"
+       },
+       {
+        "id": "egg",
+        "concept": "food.egg",
+        "meaning": "Egg",
+        "react": "tasty"
+       },
+       {
+        "id": "fruit",
+        "concept": "food.fruit",
+        "meaning": "Sour fruit",
+        "react": "love",
+        "need": true
+       },
+       {
+        "id": "chili",
+        "concept": "taste.spicy",
+        "meaning": "Spicy chili",
+        "react": "spicy",
+        "need": true
+       }
+      ]
      },
      {
       "id": "discover_sour",
@@ -2214,7 +2283,8 @@
       "ai": {
        "npc_vary": true,
        "judge": "meaning"
-      }
+      },
+      "task": "Tell Grandma that Ekqo likes it."
      },
      {
       "id": "review",
@@ -2278,7 +2348,39 @@
      {
       "id": "still_muddy",
       "meaning": "Ekqo is still covered in garden mud. The parent runs a bath.",
-      "type": "scene"
+      "type": "scene",
+      "effect": "bath",
+      "explore": [
+       {
+        "id": "mirror",
+        "meaning": "I can see us in the mirror!"
+       },
+       {
+        "id": "soap",
+        "concept": "thing.soap",
+        "meaning": "This is soap."
+       },
+       {
+        "id": "towel",
+        "concept": "thing.towel",
+        "meaning": "A big, soft towel."
+       },
+       {
+        "id": "duck",
+        "meaning": "A little toy duck!"
+       },
+       {
+        "id": "tub",
+        "meaning": "The bath is ready!",
+        "goal": true
+       }
+      ]
+     },
+     {
+      "id": "mom_wash",
+      "meaning": "Wash him with soap, okay?",
+      "type": "line",
+      "speaker": "parent"
      },
      {
       "id": "teach_body",
@@ -2308,12 +2410,14 @@
        "npc_vary": true,
        "judge": "meaning"
       },
-      "repeat": 3
+      "repeat": 3,
+      "task": "Tell Ekqo what to wash."
      },
      {
       "id": "bubbles",
       "meaning": "Ekqo discovers soap bubbles and goes wild with joy.",
-      "type": "scene"
+      "type": "scene",
+      "effect": "bubbles"
      },
      {
       "id": "discover_bubbles",
@@ -2336,7 +2440,8 @@
       "ai": {
        "npc_vary": true,
        "judge": "meaning"
-      }
+      },
+      "task": "Ask Mom for a towel."
      },
      {
       "id": "say_clean",
@@ -2352,14 +2457,24 @@
       "ai": {
        "npc_vary": false,
        "judge": "meaning"
-      }
+      },
+      "task": "Tell Ekqo he is clean now!"
      },
      {
       "id": "clean_unlock",
       "meaning": "Cleaning unlocks.",
       "type": "care",
       "action": "clean",
-      "first_time": true
+      "first_time": true,
+      "task": "Dry Ekqo with the towel.",
+      "choices": [
+       {
+        "id": "towel",
+        "concept": "thing.towel",
+        "meaning": "Towel",
+        "react": "dry"
+       }
+      ]
      },
      {
       "id": "review",
@@ -2380,6 +2495,7 @@
     "chapter": "ch1",
     "title": "Meet the Family",
     "location": "house.living_room",
+    "time_of_day": "evening",
     "characters": [
      "ekqo",
      "grandma",
@@ -2429,7 +2545,32 @@
      {
       "id": "dinner",
       "meaning": "Dinner. Ekqo is shy, so the child introduces everyone to him one by one.",
-      "type": "scene"
+      "type": "scene",
+      "effect": "shy",
+      "explore": [
+       {
+        "id": "photo",
+        "concept": "family.family",
+        "meaning": "A photo of my family!"
+       },
+       {
+        "id": "tv",
+        "meaning": "Grandpa's old TV."
+       },
+       {
+        "id": "sofa",
+        "meaning": "A big, soft sofa."
+       },
+       {
+        "id": "plant",
+        "meaning": "Grandma's plant is so green."
+       },
+       {
+        "id": "table",
+        "meaning": "Everyone is here for dinner!",
+        "goal": true
+       }
+      ]
      },
      {
       "id": "teach_family",
@@ -2459,7 +2600,8 @@
        "npc_vary": true,
        "judge": "meaning"
       },
-      "repeat": 3
+      "repeat": 3,
+      "task": "Introduce your family to Ekqo."
      },
      {
       "id": "welcome",
@@ -2484,17 +2626,20 @@
       "ai": {
        "npc_vary": true,
        "judge": "meaning"
-      }
+      },
+      "task": "Answer Grandpa."
      },
      {
       "id": "grandpa_joke",
-      "meaning": "Grandpa tells a joke.",
-      "type": "scene"
+      "meaning": "Grandpa tells a joke. Everyone laughs.",
+      "type": "scene",
+      "effect": "joke"
      },
      {
       "id": "dinner_hum",
       "meaning": "Ekqo hums while he eats.",
-      "type": "scene"
+      "type": "scene",
+      "effect": "hum"
      },
      {
       "id": "discover_hum",
@@ -2506,7 +2651,24 @@
       "meaning": "Bedtime. Sleep unlocks.",
       "type": "care",
       "action": "sleep",
-      "first_time": true
+      "first_time": true,
+      "task": "Bedtime! Put Ekqo to bed.",
+      "choices": [
+       {
+        "id": "bed",
+        "concept": "thing.bed",
+        "meaning": "Bed",
+        "react": "bed",
+        "need": true
+       },
+       {
+        "id": "lamp",
+        "picture": "lamp",
+        "meaning": "Turn off the light",
+        "react": "lamp",
+        "need": true
+       }
+      ]
      },
      {
       "id": "say_good_night",
@@ -2522,12 +2684,14 @@
       "ai": {
        "npc_vary": false,
        "judge": "meaning"
-      }
+      },
+      "task": "Say good night to Ekqo."
      },
      {
       "id": "tuck_in",
       "meaning": "Ekqo flips over to sleep upside down.",
-      "type": "scene"
+      "type": "scene",
+      "effect": "upside_down"
      },
      {
       "id": "discover_upside",
@@ -4881,7 +5045,196 @@
      "taste.spicy",
      "taste.sour"
     ],
-    "lines": {}
+    "lines": {
+     "tummy_rumbles": {
+      "text": "မနက်ခင်း ရောက်ပြီ။ အက်ကိုရဲ့ ဗိုက်ထဲက ဂွီ ဂွီ မြည်လာတယ်။",
+      "support": "Morning! Ekqo's tummy rumbles loudly.",
+      "status": "draft"
+     },
+     "tummy_rumbles.window": {
+      "text": "မနက်ခင်းပြီ။ နေထွက်နေပြီ",
+      "support": "It's morning! The sun is up.",
+      "status": "draft"
+     },
+     "tummy_rumbles.fridge": {
+      "text": "ရေခဲသေတ္တာထဲမှာ စားစရာတွေ အများကြီး",
+      "support": "The fridge is full of food.",
+      "status": "draft"
+     },
+     "tummy_rumbles.stove": {
+      "text": "မွှေးလိုက်တာ",
+      "support": "Something smells good!",
+      "status": "draft"
+     },
+     "tummy_rumbles.cups": {
+      "text": "ရေသောက်တဲ့ ခွက်လေးတွေ",
+      "support": "Cups for water.",
+      "status": "draft"
+     },
+     "tummy_rumbles.table": {
+      "text": "ဖွားဖွား မနက်စာ ချက်ထားတယ်",
+      "support": "Grandma made breakfast!",
+      "status": "draft"
+     },
+     "tummy_rumbles.after_event": {
+      "text": "အက်ကို ဗိုက်ဆာနေပြီ။ စားပွဲဆီ သွားရအောင်",
+      "support": "Ekqo is hungry! Let's go to the table.",
+      "status": "draft"
+     },
+     "grandma_hello": {
+      "text": "အို... ဒီကလေးက ဘယ်သူလဲ။ ချစ်စရာလေး",
+      "support": "Oh! Who is this little one? So cute!",
+      "status": "draft"
+     },
+     "ask_hungry": {
+      "accept": [
+       "ဗိုက်ဆာလား"
+      ],
+      "tap": [
+       "ဗိုက်ဆာလား"
+      ],
+      "tap_support": [
+       "Are you hungry?"
+      ],
+      "wrong": [
+       "ကြောက်လား"
+      ],
+      "wrong_support": [
+       "Are you scared?"
+      ],
+      "tap_picture": [
+       "hungry"
+      ],
+      "wrong_picture": [
+       "scared"
+      ],
+      "reply": "ဗိုက်ဆာတယ်",
+      "reply_support": "I'm hungry!",
+      "status": "draft"
+     },
+     "ask_grandma_food": {
+      "prompt": "အက်ကို ဘာ စားချင်လဲ",
+      "support": "What does Ekqo want to eat?",
+      "accept": [
+       "ထမင်း စားချင်တယ်",
+       "ပေါင်မုန့် စားချင်တယ်",
+       "အသီး စားချင်တယ်"
+      ],
+      "tap": [
+       "ထမင်း စားချင်တယ်",
+       "ပေါင်မုန့် စားချင်တယ်",
+       "အသီး စားချင်တယ်"
+      ],
+      "tap_support": [
+       "He wants to eat rice",
+       "He wants to eat bread",
+       "He wants to eat fruit"
+      ],
+      "wrong": [
+       "ရေ သောက်ချင်တယ်"
+      ],
+      "wrong_support": [
+       "He wants to drink water"
+      ],
+      "tap_picture": [
+       "rice",
+       "bread",
+       "fruit"
+      ],
+      "wrong_picture": [
+       "water"
+      ],
+      "reply": "ရော့... စားပါ",
+      "reply_support": "Here you go. Eat up!",
+      "status": "draft"
+     },
+     "ask_grandma_drink": {
+      "prompt": "ဘာ သောက်ချင်လဲ",
+      "support": "What does he want to drink?",
+      "accept": [
+       "ရေ သောက်ချင်တယ်",
+       "နို့ သောက်ချင်တယ်"
+      ],
+      "tap": [
+       "ရေ သောက်ချင်တယ်",
+       "နို့ သောက်ချင်တယ်"
+      ],
+      "tap_support": [
+       "He wants to drink water",
+       "He wants to drink milk"
+      ],
+      "wrong": [
+       "ထမင်း စားချင်တယ်"
+      ],
+      "wrong_support": [
+       "He wants to eat rice"
+      ],
+      "tap_picture": [
+       "water",
+       "milk"
+      ],
+      "wrong_picture": [
+       "rice"
+      ],
+      "reply": "ရော့... သောက်ပါ",
+      "reply_support": "Here you go. Drink up!",
+      "status": "draft"
+     },
+     "try_foods.rice": {
+      "text": "စားကောင်းတယ်",
+      "support": "Tasty!",
+      "status": "draft"
+     },
+     "try_foods.bread": {
+      "text": "စားကောင်းတယ်",
+      "support": "Tasty!",
+      "status": "draft"
+     },
+     "try_foods.egg": {
+      "text": "စားကောင်းတယ်",
+      "support": "Tasty!",
+      "status": "draft"
+     },
+     "try_foods.fruit": {
+      "text": "ချဉ်တယ်... ဒါပေမဲ့ ကြိုက်တယ်! ထပ်စားချင်တယ်",
+      "support": "Sour... but I love it! I want more!",
+      "status": "draft"
+     },
+     "try_foods.chili": {
+      "text": "စပ်တယ်! စပ်တယ်! ရေ... ရေ...",
+      "support": "Spicy! Spicy! Water... water...",
+      "status": "draft"
+     },
+     "tell_grandma_likes": {
+      "prompt": "အက်ကို ကြိုက်လား",
+      "support": "Does Ekqo like it?",
+      "accept": [
+       "ကြိုက်တယ်",
+       "စားကောင်းတယ်"
+      ],
+      "tap": [
+       "ကြိုက်တယ်",
+       "စားကောင်းတယ်"
+      ],
+      "tap_support": [
+       "He likes it",
+       "It's tasty"
+      ],
+      "wrong": [
+       "စပ်တယ်"
+      ],
+      "wrong_support": [
+       "It's spicy"
+      ],
+      "tap_picture": [
+       "like",
+       "tasty"
+      ],
+      "reply": "ဝမ်းသာလိုက်တာ",
+      "reply_support": "I'm so glad!",
+      "status": "draft"
+     }
+    }
    },
    {
     "schema": "ekqo.edition-quest/1",
@@ -4904,7 +5257,143 @@
      "state.dirty",
      "state.clean"
     ],
-    "lines": {}
+    "lines": {
+     "still_muddy": {
+      "text": "အက်ကို တစ်ကိုယ်လုံး ရွှံ့တွေ ပေနေတုန်းပဲ။ မေမေက ရေချိုးကန်ထဲ ရေဖြည့်ပေးတယ်။",
+      "support": "Ekqo is still covered in mud. Mom runs a bath.",
+      "status": "draft"
+     },
+     "still_muddy.mirror": {
+      "text": "မှန်ထဲမှာ ငါတို့ကို မြင်ရတယ်",
+      "support": "I can see us in the mirror!",
+      "status": "draft"
+     },
+     "still_muddy.soap": {
+      "text": "ဒါ ဆပ်ပြာ",
+      "support": "This is soap.",
+      "status": "draft"
+     },
+     "still_muddy.towel": {
+      "text": "မျက်နှာသုတ်ပဝါ အကြီးကြီး",
+      "support": "A big, soft towel.",
+      "status": "draft"
+     },
+     "still_muddy.duck": {
+      "text": "ဘဲ ရုပ်လေး",
+      "support": "A little toy duck!",
+      "status": "draft"
+     },
+     "still_muddy.tub": {
+      "text": "ရေချိုးလို့ ရပြီ",
+      "support": "The bath is ready!",
+      "status": "draft"
+     },
+     "still_muddy.after_event": {
+      "text": "အက်ကို ညစ်ပတ်နေတယ်။ ရေချိုးရအောင်",
+      "support": "Ekqo is dirty! Let's have a bath.",
+      "status": "draft"
+     },
+     "mom_wash": {
+      "text": "ဆပ်ပြာနဲ့ ဆေးပေးနော်",
+      "support": "Wash him with soap, okay?",
+      "status": "draft"
+     },
+     "wash_parts": {
+      "prompt": "ဘာ ဆေးမလဲ",
+      "support": "What shall we wash?",
+      "accept": [
+       "ခေါင်း ဆေးမယ်",
+       "မျက်နှာ ဆေးမယ်",
+       "လက် ဆေးမယ်",
+       "ခြေထောက် ဆေးမယ်"
+      ],
+      "tap": [
+       "ခေါင်း ဆေးမယ်",
+       "မျက်နှာ ဆေးမယ်",
+       "လက် ဆေးမယ်",
+       "ခြေထောက် ဆေးမယ်"
+      ],
+      "tap_support": [
+       "Let's wash your head",
+       "Let's wash your face",
+       "Let's wash your hands",
+       "Let's wash your feet"
+      ],
+      "tap_picture": [
+       "head",
+       "face",
+       "hands",
+       "feet"
+      ],
+      "reply": "ယားတယ်... ဟီး ဟီး",
+      "reply_support": "That tickles! Hee hee!",
+      "status": "draft"
+     },
+     "bubbles": {
+      "text": "ဆပ်ပြာပူဖောင်းလေးတွေ! အက်ကို အရမ်း ပျော်သွားတယ်။",
+      "support": "Soap bubbles! Ekqo goes wild with joy.",
+      "status": "draft"
+     },
+     "ask_towel": {
+      "prompt": "ပြီးပြီလား",
+      "support": "All done?",
+      "accept": [
+       "မျက်နှာသုတ်ပဝါ ပေးပါ"
+      ],
+      "tap": [
+       "မျက်နှာသုတ်ပဝါ ပေးပါ"
+      ],
+      "tap_support": [
+       "Please give me a towel"
+      ],
+      "wrong": [
+       "ဆပ်ပြာ ပေးပါ"
+      ],
+      "wrong_support": [
+       "Please give me soap"
+      ],
+      "tap_picture": [
+       "towel"
+      ],
+      "wrong_picture": [
+       "soap"
+      ],
+      "reply": "ရော့",
+      "reply_support": "Here you go.",
+      "status": "draft"
+     },
+     "say_clean": {
+      "accept": [
+       "သန့်သွားပြီ"
+      ],
+      "tap": [
+       "သန့်သွားပြီ"
+      ],
+      "tap_support": [
+       "You're clean now!"
+      ],
+      "wrong": [
+       "ညစ်ပတ်နေတယ်"
+      ],
+      "wrong_support": [
+       "You're dirty"
+      ],
+      "tap_picture": [
+       "clean"
+      ],
+      "wrong_picture": [
+       "dirty"
+      ],
+      "reply": "ကျေးဇူးပဲ",
+      "reply_support": "Thank you!",
+      "status": "draft"
+     },
+     "clean_unlock.towel": {
+      "text": "နွေးတယ်... ပျော့တယ်",
+      "support": "So warm and soft...",
+      "status": "draft"
+     }
+    }
    },
    {
     "schema": "ekqo.edition-quest/1",
@@ -4925,7 +5414,160 @@
      "thing.bed",
      "phrase.welcome"
     ],
-    "lines": {}
+    "lines": {
+     "dinner": {
+      "text": "ညစာ စားချိန် ရောက်ပြီ။ အက်ကိုက ရှက်နေတယ်။",
+      "support": "Dinner time! Ekqo is shy.",
+      "status": "draft"
+     },
+     "dinner.photo": {
+      "text": "ငါ့ မိသားစု ဓာတ်ပုံ",
+      "support": "A photo of my family!",
+      "status": "draft"
+     },
+     "dinner.tv": {
+      "text": "ဖိုးဖိုးရဲ့ တီဗီ အဟောင်း",
+      "support": "Grandpa's old TV.",
+      "status": "draft"
+     },
+     "dinner.sofa": {
+      "text": "ဆိုဖာ အကြီးကြီး",
+      "support": "A big, soft sofa.",
+      "status": "draft"
+     },
+     "dinner.plant": {
+      "text": "ဖွားဖွားရဲ့ အပင်လေး စိမ်းနေတာပဲ",
+      "support": "Grandma's plant is so green.",
+      "status": "draft"
+     },
+     "dinner.table": {
+      "text": "အားလုံး ညစာ စားဖို့ ရောက်နေကြပြီ",
+      "support": "Everyone is here for dinner!",
+      "status": "draft"
+     },
+     "dinner.after_event": {
+      "text": "မကြောက်နဲ့။ ငါ့ မိသားစုနဲ့ မိတ်ဆက်ပေးမယ်",
+      "support": "Don't be scared. I'll introduce you to my family.",
+      "status": "draft"
+     },
+     "introduce": {
+      "prompt": "ဒါ ဘယ်သူလဲ",
+      "support": "Who is this?",
+      "accept": [
+       "ဒါ အမေ ပါ",
+       "ဒါ အဖေ ပါ",
+       "ဒါ အဘွား ပါ",
+       "ဒါ အဘိုး ပါ"
+      ],
+      "tap": [
+       "ဒါ အမေ ပါ",
+       "ဒါ အဖေ ပါ",
+       "ဒါ အဘွား ပါ",
+       "ဒါ အဘိုး ပါ"
+      ],
+      "tap_support": [
+       "This is my mother",
+       "This is my father",
+       "This is my grandma",
+       "This is my grandpa"
+      ],
+      "tap_picture": [
+       "mother",
+       "father",
+       "grandma",
+       "grandpa"
+      ],
+      "reply": "မင်္ဂလာပါ",
+      "reply_support": "Hello!",
+      "status": "draft"
+     },
+     "welcome": {
+      "text": "ကြိုဆိုပါတယ်",
+      "support": "Welcome!",
+      "status": "draft"
+     },
+     "how_are_you": {
+      "prompt": "နေကောင်းလား",
+      "support": "How are you?",
+      "accept": [
+       "နေကောင်းပါတယ်"
+      ],
+      "tap": [
+       "နေကောင်းပါတယ်"
+      ],
+      "tap_support": [
+       "I'm fine"
+      ],
+      "wrong": [
+       "ဗိုက်ဆာတယ်"
+      ],
+      "wrong_support": [
+       "I'm hungry"
+      ],
+      "tap_picture": [
+       "im_fine"
+      ],
+      "wrong_picture": [
+       "hungry"
+      ],
+      "reply": "ကောင်းတယ် ကောင်းတယ်",
+      "reply_support": "Good, good!",
+      "status": "draft"
+     },
+     "grandpa_joke": {
+      "text": "ဖိုးဖိုးက ရယ်စရာ ပြောတယ်။ အားလုံး ရယ်ကြတယ်။",
+      "support": "Grandpa tells a joke. Everyone laughs.",
+      "status": "draft"
+     },
+     "dinner_hum": {
+      "text": "အက်ကိုက စားရင်း သီချင်း ညည်းတယ်။",
+      "support": "Ekqo hums while he eats.",
+      "status": "draft"
+     },
+     "bedtime.bed": {
+      "text": "အိပ်ချင်ပြီ...",
+      "support": "I'm sleepy...",
+      "status": "draft"
+     },
+     "bedtime.lamp": {
+      "text": "မှောင်သွားပြီ...",
+      "support": "It's dark now...",
+      "status": "draft"
+     },
+     "say_good_night": {
+      "accept": [
+       "အိပ်တော့"
+      ],
+      "tap": [
+       "အိပ်တော့"
+      ],
+      "tap_support": [
+       "Good night"
+      ],
+      "wrong": [
+       "မင်္ဂလာပါ"
+      ],
+      "wrong_support": [
+       "Hello"
+      ],
+      "tap_picture": [
+       "good_night"
+      ],
+      "reply": "အိပ်တော့...",
+      "reply_support": "Good night...",
+      "status": "draft"
+     },
+     "tuck_in": {
+      "text": "အက်ကိုက ဇောက်ထိုး လှည့်ပြီး အိပ်ပျော်သွားတယ်။",
+      "support": "Ekqo flips over and sleeps upside down.",
+      "status": "draft"
+     },
+     "grow": {
+      "text": "ကြင်နာတဲ့ စကားလေးတွေကြောင့် အက်ကို ကြီးလာတယ်!",
+      "support": "All the kind words make Ekqo grow!",
+      "status": "draft"
+     }
+    }
    },
    {
     "schema": "ekqo.edition-quest/1",

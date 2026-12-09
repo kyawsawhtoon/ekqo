@@ -70,6 +70,17 @@ namespace Ekqo.Game
         // Places in Grandma's garden (map pixels, from Garden.txt).
         private Vector2 _ekqoHidden, _ekqoOut, _childStart, _focus;
         private readonly HashSet<Vector2Int> _bushTiles = new HashSet<Vector2Int>();
+
+        // Chapter 1 (Q2-Q4): the room, the family in it, and Ekqo going along with the child.
+        private readonly Dictionary<string, PixelSprite> _npcs = new Dictionary<string, PixelSprite>();
+        private readonly HashSet<Vector2Int> _blocked = new HashSet<Vector2Int>();   // where people stand
+        private bool _ekqoFollows;
+        private bool _night = true;
+        private VisualElement _dark;      // the light turned off at bedtime
+        private string _speaker;          // who is talking now (their sprite bobs)
+        private float _npcHop;            // people hop: everyone laughing, or one being introduced
+        private string _hopOnly;          // only this person hops (null: everyone)
+        private string _nextQuest;        // "Next quest" on the complete card
         private const float WalkSpeed = 84;   // map pixels a second (two and a half tiles)
         private Coroutine _hintRoutine;
 
@@ -118,8 +129,7 @@ namespace Ekqo.Game
                 }
             }
 
-            _quest = _bundle.Core.Quests.FirstOrDefault(q => q.Id == questId);
-            if (_quest == null) { ShowError($"Quest {questId} is not in the content."); yield break; }
+            if (!_bundle.Core.Quests.Any(q => q.Id == questId)) { ShowError($"Quest {questId} is not in the content."); yield break; }
             _locale = _bundle.Edition.Edition?.Locale ?? "my-MM";
             _text = new LineText(_bundle) { PlayerName = PlayerName() };
             yield return _voice.Init(edition, _locale, _cacheBust);
@@ -127,10 +137,57 @@ namespace Ekqo.Game
 
             while (true)
             {
+                // Chapter 1 test (Kyaw, 7 Dec): the chapter map first, or straight on to the next quest.
+                if (_nextQuest != null) { questId = _nextQuest; _nextQuest = null; }
+                else yield return ChapterMap();
+                _quest = _bundle.Core.Quests.FirstOrDefault(q => q.Id == questId);
+                if (_quest == null) { ShowError($"Quest {questId} is not in the content."); yield break; }
                 var fresh = _restartFresh;
                 _restartFresh = false;
                 yield return PlayQuest(fresh);
             }
+        }
+
+        public const string ChooseQuest = "Choose a quest.";
+
+        /// <summary>
+        /// The chapter map: the chapter's quests in order, each one open once the one before it is
+        /// done. Done quests can be played again.
+        /// </summary>
+        private IEnumerator ChapterMap()
+        {
+            ClearUI();
+            SaveSnapshot save = null;
+            try { save = SaveStore.FromJson(PlayerPrefs.GetString(SaveKey, "")); } catch (Exception) { save = null; }
+            var done = save?.CompletedQuests ?? new List<string>();
+            var chapters = _bundle.Core.World.Chapters;
+            var chapter = chapters.FirstOrDefault(c => c.Quests.Contains(questId)) ?? chapters.FirstOrDefault();
+            if (chapter == null) yield break;
+            var panel = new VisualElement();
+            panel.AddToClassList("panel");
+            panel.AddToClassList("panel--map");
+            panel.Add(Text($"Chapter {chapter.Number}: {chapter.Title}", "panel__title"));
+            panel.Add(Text(ChooseQuest, "panel__text"));
+            string picked = null;
+            for (var i = 0; i < chapter.Quests.Count; i++)
+            {
+                var id = chapter.Quests[i];
+                var q = _bundle.Core.Quests.FirstOrDefault(x => x.Id == id);
+                if (q == null) continue;
+                var open = i == 0 || done.Contains(chapter.Quests[i - 1]);
+                var state = done.Contains(id) ? "done, play again" : open ? "play" : "locked";
+                var b = Text($"{i + 1}. {q.Title}  ({state})", "button", "map__quest");
+                if (!open) b.AddToClassList("map__quest--locked");
+                if (done.Contains(id)) b.AddToClassList("map__quest--done");
+                var quest = id;
+                if (open) b.RegisterCallback<ClickEvent>(_ => picked = quest);
+                panel.Add(b);
+            }
+            _ui.Add(panel);
+            yield return English(ChooseQuest);
+            while (picked == null) yield return null;
+            questId = picked;
+            ClearUI();
         }
 
         private string PlayerName()
@@ -149,6 +206,20 @@ namespace Ekqo.Game
             var dt = Time.deltaTime;
             _time += dt;
             _bush?.Tick(_time);
+            if (_ekqoFollows && _ekqo != null && _child != null)
+            {
+                // Ekqo floats along beside the child (Chapter 1, after Q1).
+                var target = _child.Pos + new Vector2(22, -16);
+                _ekqo.Pos = Vector2.Lerp(_ekqo.Pos, target, 1 - Mathf.Exp(-dt * 4));
+            }
+            _npcHop = Mathf.MoveTowards(_npcHop, 0, dt * 0.5f);
+            foreach (var kv in _npcs)
+            {
+                var talking = _voice != null && _voice.Speaking && kv.Key == NpcFor(_speaker);
+                var hop = _hopOnly == null || _hopOnly == kv.Key ? Mathf.Abs(Mathf.Sin(_time * 9 + kv.Key.Length)) * 8 * _npcHop : 0;
+                var talk = talking ? Mathf.Abs(Mathf.Sin(_time * 12)) * 2 : 0;
+                kv.Value.Nudge = new Vector2(0, -Mathf.Round(hop + talk));
+            }
             if (_ekqo != null)
             {
                 _ekqo.Talk = _voice != null && _voice.Speaking && _talking ? 1 : 0;
@@ -165,7 +236,6 @@ namespace Ekqo.Game
 
         private IEnumerator PlayQuest(bool fresh)
         {
-            ResetStage();
             SaveSnapshot save = null;
             if (!fresh)
             {
@@ -173,6 +243,7 @@ namespace Ekqo.Game
             }
             if (save != null) { save.CurrentQuest = null; save.StepIndex = 0; }   // quests restart from the top
             var playedBefore = save != null && save.CompletedQuests.Contains(questId);
+            ResetStage(save);
 
             _engine = new QuestEngine(_bundle, save);
             _events.Clear();
@@ -200,7 +271,7 @@ namespace Ekqo.Game
                 case AskEvent a: yield return Ask(a); break;
                 case FeedbackEvent f: yield return Feedback(f); break;
                 case ReviewEvent r: yield return Review(r); break;
-                case CareEvent c: _engine.CareDone(c.Action); break;   // care starts in Q2
+                case CareEvent c: yield return Care(c); break;   // feeding (Q2), the towel (Q3), bedtime (Q4)
             }
         }
 
@@ -235,6 +306,9 @@ namespace Ekqo.Game
                     yield return SayLine(step.Speaker, line.Text, line.Support, $"{_quest.Id}/{step.Id}");
                     yield return WaitNext();
                     break;
+                case "stage":
+                    yield return Grow(step);
+                    break;
                 case "discover":
                     var d = _bundle.Core.Discoveries?.Discoveries.FirstOrDefault(x => x.Id == step.Discovery);
                     yield return PanelCard(IconView.Kind.Page, "About Ekqo", d?.Meaning ?? step.Discovery, "A new page in the About Ekqo book.");
@@ -251,7 +325,7 @@ namespace Ekqo.Game
                     foreach (var i in step.Items)
                     {
                         var item = _bundle.Core.World.Items.FirstOrDefault(x => x.Id == i);
-                        yield return PanelCard(i == "glow_jar" ? IconView.Kind.Jar : IconView.Kind.Page, "A present for Ekqo!", item?.Meaning ?? i, null);
+                        yield return PanelCard(i == "glow_jar" ? IconView.Kind.Jar : IconView.Kind.Page, "A present for Ekqo!", item?.Meaning ?? i, null, ItemSprite(i));
                     }
                     break;
             }
@@ -267,14 +341,163 @@ namespace Ekqo.Game
                 // partway through, and the scene ends when the child looks into the bush.
                 yield return Explore(step);
                 ClearUI();
+                // Chapter 1: Ekqo sits down where the scene goes on (a chair, the bath).
+                if (_world.Map.HasMark("ekqo_after"))
+                {
+                    _ekqoFollows = false;
+                    yield return MoveEkqo(EkqoAt("ekqo_after"));
+                }
                 yield return PanCamera(_focus);
                 yield return new WaitForSeconds(0.4f);
                 yield break;
             }
             ShowEkqo(true);
-            yield return LightFalls(step);
+            if (!string.IsNullOrEmpty(step.Effect)) yield return Narrate(step, step.Effect);
+            else yield return LightFalls(step);
             yield return WaitNext();
         }
+
+        /// <summary>Where Ekqo floats over a named tile of the map: centred, his feet on it.</summary>
+        private Vector2 EkqoAt(string mark) =>
+            _world.Map.Mark(mark) + new Vector2((PixelArt.Tile - _ekqo.Size.x) / 2f, PixelArt.Tile - _ekqo.Size.y - 2);
+
+        private IEnumerator MoveEkqo(Vector2 to)
+        {
+            var from = _ekqo.Pos;
+            for (var t = 0f; t < 1; t += Time.deltaTime * 1.3f)
+            {
+                _ekqo.Pos = Vector2.Lerp(from, to, Mathf.SmoothStep(0, 1, t));
+                yield return null;
+            }
+            _ekqo.Pos = to;
+        }
+
+        /// <summary>The caption at the top: the Burmese line (when there is one) and its English.</summary>
+        private VisualElement Caption(string burmese, string english)
+        {
+            var caption = new VisualElement { pickingMode = PickingMode.Ignore };
+            caption.AddToClassList("caption");
+            if (burmese.Length > 0)
+            {
+                var text = new MixedText(font, "caption__text");
+                text.AddToClassList("script");
+                text.SetText(burmese);
+                caption.Add(text);
+            }
+            caption.Add(Text(english, "caption__support", burmese.Length > 0 ? "hint" : "caption__support--only"));
+            _ui.Add(caption);
+            return caption;
+        }
+
+        /// <summary>
+        /// A narrated moment (Chapter 1): the narrator tells it in Burmese, then in English, while
+        /// it happens on screen (Ekqo's tummy rumbles, bubbles, humming...).
+        /// </summary>
+        private IEnumerator Narrate(Step step, string effect)
+        {
+            var line = _text.EditionLine(_quest.Id, step.Id);
+            var burmese = line?.Text ?? "";
+            var english = line?.Support ?? LineText.CleanMeaning(step.Meaning);
+            var caption = Caption(burmese, english);
+            StartCoroutine(Effect(effect));
+            if (burmese.Length > 0)
+            {
+                _hearAgain = () => Speak("narrator", null, burmese);
+                yield return Speak("narrator", null, burmese);
+            }
+            yield return English(english);
+            yield return new WaitForSeconds(0.6f);
+            caption.RemoveFromHierarchy();
+        }
+
+        private IEnumerator Effect(string effect)
+        {
+            switch (effect)
+            {
+                case "rumble":   // Ekqo's tummy rumbles (Q2)
+                    for (var i = 0; i < 3; i++) { _ekqo.Shake = 1; yield return new WaitForSeconds(0.8f); }
+                    break;
+                case "bath":     // Mom runs the bath (Q3)
+                    _hopOnly = "mom"; _npcHop = 0.6f;
+                    yield return Floaters("bubble", 6, 2f, _world.Map.HasMark("ekqo_after") ? _world.Map.Mark("ekqo_after") + new Vector2(16, 8) : _ekqo.Pos);
+                    break;
+                case "bubbles":  // Ekqo goes wild for soap bubbles (Q3)
+                    _ekqo.Happy = 1;
+                    yield return Floaters("bubble", 16, 3.5f, null);
+                    break;
+                case "shy":      // Ekqo is shy at dinner (Q4)
+                    _ekqo.TargetGlow = 0.45f;
+                    yield return new WaitForSeconds(2.5f);
+                    _ekqo.TargetGlow = 0.8f;
+                    break;
+                case "joke":     // everyone laughs at Grandpa's joke (Q4)
+                    _hopOnly = null; _npcHop = 1;
+                    _ekqo.Happy = 1;
+                    yield return new WaitForSeconds(1f);
+                    _ekqo.Happy = 1;
+                    break;
+                case "hum":      // Ekqo hums while he eats (Q4)
+                    yield return Floaters("note", 8, 3.5f, null);
+                    break;
+                case "upside_down":   // and sleeps upside down (Q4)
+                    _ekqo.Sleepy = true;
+                    for (var t = 0f; t < 1; t += Time.deltaTime * 1.2f)
+                    {
+                        _ekqo.style.rotate = new Rotate(new Angle(180 * Mathf.SmoothStep(0, 1, t), AngleUnit.Degree));
+                        yield return null;
+                    }
+                    _ekqo.style.rotate = new Rotate(new Angle(180, AngleUnit.Degree));
+                    break;
+                case "grow":     // all the kind words make Ekqo grow (end of Chapter 1)
+                    _ekqo.TargetGlow = 1;
+                    var from = _ekqo.StageScale;
+                    for (var t = 0f; t < 1; t += Time.deltaTime * 0.6f)
+                    {
+                        _ekqo.StageScale = Mathf.Lerp(from, 1.25f, Mathf.SmoothStep(0, 1, t));
+                        yield return null;
+                    }
+                    _ekqo.StageScale = 1.25f;
+                    Burst();
+                    break;
+            }
+        }
+
+        /// <summary>Little sprites (bubbles, music notes) that float up from Ekqo, or from a spot, and fade.</summary>
+        private IEnumerator Floaters(string sprite, int count, float seconds, Vector2? at)
+        {
+            var c = at ?? _ekqo.Pos + _ekqo.Size * 0.5f;
+            var list = new List<(PixelSprite s, Vector2 from, float delay, float sway)>();
+            for (var i = 0; i < count; i++)
+            {
+                var s = new PixelSprite(sprite) { Pos = c };
+                s.style.visibility = Visibility.Hidden;
+                _world.Place(s);
+                list.Add((s, c + new Vector2(_rng.Next(-30, 30), _rng.Next(-10, 16)), (float)_rng.NextDouble() * seconds * 0.5f, (float)_rng.NextDouble() * 6));
+            }
+            for (var t = 0f; t < seconds; t += Time.deltaTime)
+            {
+                foreach (var (s, from, delay, sway) in list)
+                {
+                    var k = Mathf.Clamp01((t - delay) / Mathf.Max(0.1f, seconds - delay));
+                    s.style.visibility = t < delay ? Visibility.Hidden : Visibility.Visible;
+                    s.Pos = from + new Vector2(Mathf.Sin(t * 3 + sway) * 6, -60 * k);
+                    s.style.opacity = 1 - k;
+                }
+                yield return null;
+            }
+            foreach (var item in list) _world.Unplace(item.s);
+        }
+
+        /// <summary>Ekqo grows (a stage step): the narrator says it, he gets bigger, then a card.</summary>
+        private IEnumerator Grow(Step step)
+        {
+            ClearUI();
+            yield return Narrate(step, "grow");
+            var line = _text.EditionLine(_quest.Id, step.Id);
+            yield return PanelCard(IconView.Kind.Page, GrewTitle, line?.Support ?? LineText.CleanMeaning(step.Meaning), null, "ekqo", false);
+        }
+
+        public const string GrewTitle = "Ekqo grew!";
 
         /// <summary>
         /// Kyaw (3 Dec): Ekqo stays fully hidden in the bush, with no glow and no tuft showing,
@@ -299,27 +522,17 @@ namespace Ekqo.Game
             var line = _text.EditionLine(_quest.Id, step.Id);
             var burmese = line?.Text ?? "";
             var english = line?.Support ?? LineText.CleanMeaning(step.Meaning);
-            var caption = new VisualElement { pickingMode = PickingMode.Ignore };
-            caption.AddToClassList("caption");
-            if (burmese.Length > 0)
-            {
-                var text = new MixedText(font, "caption__text");
-                text.AddToClassList("script");
-                text.SetText(burmese);
-                caption.Add(text);
-            }
-            caption.Add(Text(english, "caption__support", burmese.Length > 0 ? "hint" : "caption__support--only"));
-            _ui.Add(caption);
+            var caption = Caption(burmese, english);
             yield return new WaitForSeconds(0.4f);
             yield return null;
             var rb = _root.worldBound;
-            var target = landing.HasValue ? (Vector2)_world.worldBound.position + _world.ToScreen(spot) : _bush.worldBound.center;
+            var target = landing.HasValue || _bush == null ? (Vector2)_world.worldBound.position + _world.ToScreen(spot) : _bush.worldBound.center;
             _fall.From = new Vector2(0.12f, -0.02f);
             _fall.To = new Vector2((target.x - rb.x) / rb.width, (target.y - rb.y) / rb.height);
             for (var t = 0f; t < 1.3f; t += Time.deltaTime * 0.55f)
             {
                 _fall.Progress = t;
-                if (t > 1 && !landing.HasValue && _bush.Shake < 0.5f) { _bush.Shake = 1; _ekqo.TargetGlow = 0.25f; }
+                if (t > 1 && !landing.HasValue && _bush != null && _bush.Shake < 0.5f) { _bush.Shake = 1; _ekqo.TargetGlow = 0.25f; }
                 yield return null;
             }
             _fall.Progress = -1;
@@ -335,6 +548,15 @@ namespace Ekqo.Game
 
         /// <summary>Said and shown while exploring (tools/pipeline records them too).</summary>
         public const string ExploreTitle = "Explore Grandma's garden!";
+
+        /// <summary>The banner while exploring each place (tools/pipeline records them too).</summary>
+        private string ExploreTitleFor(Quest q) => q.Location switch
+        {
+            "house.kitchen" => "Explore the kitchen!",
+            "house.bathroom" => "Explore the bathroom!",
+            "house.living_room" => "Explore the living room!",
+            _ => ExploreTitle,
+        };
         public const string ExploreHelp = "Tap to walk. Tap a sparkle to look at it.";
 
         private Vector2Int? _tapped;
@@ -379,7 +601,7 @@ namespace Ekqo.Game
                     return;
                 }
                 var spark = new PixelSprite("sparkle");
-                spark.Pos = t == goal
+                spark.Pos = t == goal && _bush != null
                     ? new Vector2(tile.x * PixelArt.Tile + 22, tile.y * PixelArt.Tile - 14)   // over the middle of the big bush
                     : new Vector2(tile.x * PixelArt.Tile + 10, tile.y * PixelArt.Tile - 12);
                 _world.Place(spark);
@@ -392,14 +614,15 @@ namespace Ekqo.Game
             var eventDone = false;
             string lookingAt = null;   // the thing whose line is in the dialogue box
 
-            var instruction = SetInstruction(ExploreTitle, ExploreHelp);
+            var exploreTitle = ExploreTitleFor(_quest);
+            var instruction = SetInstruction(exploreTitle, ExploreHelp);
             StartCoroutine(FadeAway(instruction, BannerSeconds));
             var taps = new VisualElement { pickingMode = PickingMode.Position };
             taps.AddToClassList("layer");
             taps.RegisterCallback<PointerDownEvent>(e => _tapped = TileAtScreen(e.position));
             _ui.Insert(0, taps);
             _tapped = null;
-            yield return English(ExploreTitle);
+            yield return English(exploreTitle);
             yield return English(ExploreHelp);
 
             void PutAway()
@@ -425,14 +648,16 @@ namespace Ekqo.Game
                     PutAway();
                     instruction.RemoveFromHierarchy();
                     var first = list.Where(t => t.IsClue && t.After == null).ToList();
-                    yield return LightFalls(step, first.Count > 0 ? TileCentre(first[0].Id) : (Vector2?)null);
+                    // Q1: the light falls. Chapter 1: the narrator tells what happens (a tummy rumble...).
+                    if (!string.IsNullOrEmpty(step.Effect)) yield return Narrate(step, step.Effect);
+                    else yield return LightFalls(step, first.Count > 0 ? TileCentre(first[0].Id) : (Vector2?)null);
                     foreach (var t in first) Reveal(t);
                     if (first.Count == 0 && goal != null) Reveal(goal);
                     yield return PanCamera(ChildCentre());
                     if (goal == null) yield break;
                     var after = _text.EditionLine(_quest.Id, $"{step.Id}.after_event");
                     var hasTrail = list.Any(t => t.IsClue);
-                    instruction = hasTrail ? SetInstruction(TrailTitle, TrailHelp) : SetInstruction(ExploreTitle, ExploreHelp);
+                    instruction = hasTrail ? SetInstruction(TrailTitle, TrailHelp) : SetInstruction(exploreTitle, ExploreHelp);
                     StartCoroutine(FadeAway(instruction, BannerSeconds));
                     if (after != null)
                     {
@@ -470,7 +695,7 @@ namespace Ekqo.Game
                 if (marks.TryGetValue(thing.Id, out var sp)) { _world.Unplace(sp); marks.Remove(thing.Id); }
                 targets.Remove(thing.Id);
                 lookingAt = thing.Id;
-                if (thing == goal) { ShowEkqo(true); _bush.Shake = 1; }
+                if (thing == goal && _bush != null) { ShowEkqo(true); _bush.Shake = 1; }
                 yield return LookAt(step, thing);
                 if (thing == goal) break;
                 seen.Add(thing.Id);
@@ -548,9 +773,21 @@ namespace Ekqo.Game
             yield return English(support);
         }
 
-        /// <summary>The tiles a thing covers: the big bush covers two by two.</summary>
-        private List<Vector2Int> Footprint(ExploreThing thing, Vector2Int tile) =>
-            thing.Goal ? _bushTiles.ToList() : new List<Vector2Int> { tile };
+        /// <summary>
+        /// The tiles a thing covers: the big bush covers two by two, and a table, a bath or a sofa
+        /// two side by side (tiles named ..._l and ..._r).
+        /// </summary>
+        private List<Vector2Int> Footprint(ExploreThing thing, Vector2Int tile)
+        {
+            if (thing.Goal && _bushTiles.Count > 0) return _bushTiles.ToList();
+            var list = new List<Vector2Int> { tile };
+            var name = _world.Map.TileAt(tile);
+            if (name == null || !(name.EndsWith("_l") || name.EndsWith("_r"))) return list;
+            var other = name.Substring(0, name.Length - 2) + (name.EndsWith("_l") ? "_r" : "_l");
+            var side = tile + (name.EndsWith("_l") ? Vector2Int.right : Vector2Int.left);
+            if (_world.Map.TileAt(side) == other) list.Add(side);
+            return list;
+        }
 
         /// <summary>Whether a tapped tile is on the thing, or just above it where its sparkle is.</summary>
         private bool IsOn(Vector2Int tap, ExploreThing thing, Vector2Int tile) =>
@@ -600,7 +837,7 @@ namespace Ekqo.Game
             return new Vector2Int(Mathf.FloorToInt(m.x / PixelArt.Tile), Mathf.FloorToInt(m.y / PixelArt.Tile));
         }
 
-        private bool CanWalk(Vector2Int t) => _world.Map.CanWalk(t) && !_bushTiles.Contains(t);
+        private bool CanWalk(Vector2Int t) => _world.Map.CanWalk(t) && !_bushTiles.Contains(t) && !_blocked.Contains(t);
 
         private static IEnumerable<Vector2Int> Neighbours(Vector2Int t)
         {
@@ -766,7 +1003,10 @@ namespace Ekqo.Game
 
         private string _lastAnswer;
         private string _lastAnswerConcept;
+        private TapOption _lastOption;
         private bool _askedBefore;
+        private string _usedFor;
+        private readonly HashSet<string> _used = new HashSet<string>();
 
         private IEnumerator Ask(AskEvent e)
         {
@@ -781,11 +1021,18 @@ namespace Ekqo.Game
             // Answer Ekqo in your own words; the cards stand in for speech until the game can
             // listen. The explanation is read out only once per play, so it doesn't repeat.
             // Kyaw (7 Dec): the first time, teach the light bulbs before the child answers.
+            // Chapter 1: a step can say what to do ("Ask Grandma for some food for Ekqo.").
+            var task = !string.IsNullOrEmpty(step.Task) ? step.Task : AskTitle;
             var lesson = !_askedBefore;
-            var instruction = lesson ? SetInstruction(LessonTitle, LessonHelp) : SetInstruction(AskTitle, null);
+            var instruction = lesson ? SetInstruction(LessonTitle, LessonHelp) : SetInstruction(task, null);
+            if (!lesson && !string.IsNullOrEmpty(step.Task) && e.RepeatIndex == 1 && e.Attempt == 1) yield return English(step.Task);
             _askedBefore = true;
 
             var options = Shuffle(_text.Options(_quest.Id, step));
+            // A repeated step (wash three parts, introduce three people) doesn't offer a used answer again.
+            if (_usedFor != step.Id) { _usedFor = step.Id; _used.Clear(); }
+            if (options.Any(o => o.Correct && !_used.Contains(o.Text)))
+                options = options.Where(o => !(o.Correct && _used.Contains(o.Text))).ToList();
             var sides = ChoiceColumns();
             var cards = new Dictionary<TapOption, VisualElement>();
             var meanings = new Dictionary<TapOption, Label>();
@@ -863,10 +1110,11 @@ namespace Ekqo.Game
                 first.style.scale = StyleKeyword.Null;
                 while (_hintRoutine != null) yield return null;
                 instruction.RemoveFromHierarchy();
-                instruction = SetInstruction(AskTitle, LessonThen);
+                instruction = SetInstruction(task, LessonThen);
+                if (!string.IsNullOrEmpty(step.Task)) yield return English(step.Task);
                 yield return English(LessonThen);
             }
-            else if (lesson) { yield return English(AskTitle); }
+            else if (lesson) { yield return English(task); }
 
             while (true)
             {
@@ -886,6 +1134,8 @@ namespace Ekqo.Game
             foreach (var c in cards.Values) c.RemoveFromClassList("card--glow");
 
             cards[answer].AddToClassList("card--right");
+            _used.Add(answer.Text);
+            _lastOption = answer;
             _lastAnswer = answer.Text;
             _lastAnswerConcept = answer.Concept;
             var matched = answer.Concept != null ? new List<string> { answer.Concept } : new List<string>();
@@ -958,11 +1208,136 @@ namespace Ekqo.Game
             // the conversation moves on by itself: no "say it together", no extra tap.
             if (!string.IsNullOrEmpty(_lastAnswer)) ShowBubbleAs(_text.PlayerName, _lastAnswer, null);
             yield return new WaitForSeconds(1.2f);
+            if (e.Verdict != Verdict.Correct || step == null) yield break;
+            React(step, _lastOption);
+            // Chapter 1: Grandma says "Here you go!", Ekqo giggles when washed...
+            var line = _text.EditionLine(_quest.Id, step.Id);
+            if (!string.IsNullOrEmpty(line?.Reply))
+            {
+                yield return SayLine(step.Speaker, line.Reply, line.ReplySupport, null);
+                yield return new WaitForSeconds(0.6f);
+            }
+        }
+
+        /// <summary>What happens on screen after a right answer in Chapter 1.</summary>
+        private void React(Step step, TapOption answer)
+        {
+            // Washing (Q3): some mud comes off, with a few bubbles.
+            if (step.Expects?.Pattern == "pat.lets_wash")
+            {
+                _ekqo.Mud = Mathf.Max(0, _ekqo.Mud - 0.34f);
+                _ekqo.Happy = 1;
+                StartCoroutine(Floaters("bubble", 5, 1.6f, null));
+            }
+            // Introducing (Q4): the person waves (hops).
+            var who = answer?.Picture switch { "mother" => "mom", "father" => "dad", "grandma" => "grandma", "grandpa" => "grandpa", _ => null };
+            if (who != null && _npcs.ContainsKey(who)) { _hopOnly = who; _npcHop = 1; }
+        }
+
+        // ---------- care (Chapter 1): feeding, the towel, bedtime ----------
+
+        /// <summary>
+        /// A care moment: picture cards for what the child can do (foods, the towel, the bed and the
+        /// lamp). Ekqo answers each one in Burmese, and it ends once every needed one is done.
+        /// </summary>
+        private IEnumerator Care(CareEvent c)
+        {
+            var step = _quest.Steps.FirstOrDefault(x => x.Id == c.StepId);
+            var choices = step?.Choices ?? new List<CareChoice>();
+            if (choices.Count == 0) { _engine.CareDone(c.Action); yield break; }
+            ClearUI();
+            // Bedtime: off to the bedroom, Ekqo floating along.
+            if (_world.Map.HasMark("bedside"))
+            {
+                _ekqoFollows = true;
+                yield return WalkTo(new HashSet<Vector2Int> { _world.Map.MarkTile("bedside") }, true);
+                Face(Vector2Int.left);
+            }
+            var task = !string.IsNullOrEmpty(step.Task) ? step.Task : "Look after Ekqo.";
+            SetInstruction(task, null);
+            yield return English(task);
+            var row = new VisualElement { pickingMode = PickingMode.Ignore };
+            row.AddToClassList("choices-row");
+            _ui.Add(row);
+            var cards = new Dictionary<string, VisualElement>();
+            CareChoice picked = null;
+            foreach (var ch in choices)
+            {
+                var card = new VisualElement();
+                card.AddToClassList("card");
+                var pic = CardPicture(new TapOption { Concept = ch.Concept, Picture = ch.Picture });
+                if (pic != null) card.Add(pic);
+                card.Add(Text(ch.Meaning, "card__gloss", "hint"));
+                var choice = ch;
+                card.RegisterCallback<ClickEvent>(_ => picked = choice);
+                row.Add(card);
+                cards[ch.Id] = card;
+            }
+            var need = choices.Any(x => x.Need) ? choices.Where(x => x.Need).Select(x => x.Id).ToList() : choices.Select(x => x.Id).ToList();
+            var done = new HashSet<string>();
+            while (!need.All(done.Contains))
+            {
+                picked = null;
+                while (picked == null) yield return null;
+                var ch = picked;
+                if (done.Contains(ch.Id)) continue;
+                done.Add(ch.Id);
+                cards[ch.Id].AddToClassList("card--right");
+                cards[ch.Id].SetEnabled(false);
+                yield return CareReact(ch);
+                var line = _text.EditionLine(_quest.Id, $"{step.Id}.{ch.Id}");
+                if (!string.IsNullOrEmpty(line?.Text))
+                {
+                    yield return SayLine("ekqo", line.Text, line.Support, null);
+                    yield return new WaitForSeconds(0.4f);
+                }
+                if (ch.React == "spicy") _ekqo.style.unityBackgroundImageTintColor = Color.white;
+            }
+            yield return new WaitForSeconds(0.6f);
+            ClearUI();
+            _engine.CareDone(c.Action);
+        }
+
+        private IEnumerator CareReact(CareChoice ch)
+        {
+            switch (ch.React)
+            {
+                case "tasty":
+                    _ekqo.Happy = 1;
+                    Burst();
+                    break;
+                case "love":     // his favourite: sour, and he wants more
+                    _ekqo.Happy = 1;
+                    _ekqo.TargetGlow = 1;
+                    Burst();
+                    StartCoroutine(Floaters("sparkle", 6, 1.8f, null));
+                    break;
+                case "spicy":    // his glow turns red
+                    _ekqo.Shake = 1;
+                    _ekqo.style.unityBackgroundImageTintColor = new Color(1f, 0.55f, 0.5f);
+                    break;
+                case "dry":
+                    for (var t = 0f; t < 1; t += Time.deltaTime) { _ekqo.Mud = Mathf.Min(_ekqo.Mud, 1 - t); yield return null; }
+                    _ekqo.Mud = 0;
+                    _ekqo.Happy = 1;
+                    Burst();
+                    break;
+                case "bed":
+                    _ekqoFollows = false;
+                    _ekqo.Sleepy = true;
+                    if (_world.Map.HasMark("ekqo_bed")) yield return MoveEkqo(EkqoAt("ekqo_bed"));
+                    break;
+                case "lamp":
+                    for (var t = 0f; t < 1; t += Time.deltaTime * 1.5f) { _dark.style.opacity = t; yield return null; }
+                    _dark.style.opacity = 1;
+                    break;
+            }
         }
 
         private IEnumerator Emerge()
         {
             _ekqo.TargetGlow = 0.8f;
+            if (_bush == null) yield break;
             _bush.Shake = 1;
             var from = _ekqo.Pos;
             for (var t = 0f; t < 1; t += Time.deltaTime * 1.2f)
@@ -1009,11 +1384,9 @@ namespace Ekqo.Game
             var panel = new VisualElement();
             panel.AddToClassList("panel");
             panel.AddToClassList("panel--end");
-            var jar = new IconView(IconView.Kind.Jar);
-            jar.AddToClassList("panel__icon");
-            panel.Add(jar);
+            panel.Add(PanelIcon(IconView.Kind.Jar, ItemSprite(_quest.Rewards.FirstOrDefault())));
             panel.Add(Text(CompleteTitle, "panel__title"));
-            panel.Add(Text(CompleteText, "panel__text"));
+            panel.Add(Text(CompleteTextFor(_quest.Id), "panel__text"));
             panel.Add(Text("Words for your word book (tap one to hear it)", "panel__text", "panel__text--small"));
             var chips = new VisualElement();
             chips.AddToClassList("panel__words");
@@ -1034,9 +1407,19 @@ namespace Ekqo.Game
             var choice = 0;
             var buttons = new VisualElement();
             buttons.AddToClassList("panel__buttons");
-            var again = Text("Play again", "button");
-            again.RegisterCallback<ClickEvent>(_ => choice = 1);
-            buttons.Add(again);
+            // Chapter 1 test: straight on to the next quest, or back to the chapter map.
+            var chapter = _bundle.Core.World.Chapters.FirstOrDefault(c => c.Quests.Contains(_quest.Id));
+            var at = chapter?.Quests.IndexOf(_quest.Id) ?? -1;
+            var next = chapter != null && at >= 0 && at + 1 < chapter.Quests.Count ? chapter.Quests[at + 1] : null;
+            if (next != null && _bundle.Core.Quests.Any(q => q.Id == next))
+            {
+                var go = Text("Next quest", "button");
+                go.RegisterCallback<ClickEvent>(_ => choice = 3);
+                buttons.Add(go);
+            }
+            var map = Text("Chapter map", "button");
+            map.RegisterCallback<ClickEvent>(_ => choice = 1);
+            buttons.Add(map);
             var reset = Text("Start over as a new player", "button", "button--quiet");
             reset.RegisterCallback<ClickEvent>(_ => choice = 2);
             buttons.Add(reset);
@@ -1046,6 +1429,8 @@ namespace Ekqo.Game
             StartCoroutine(CompleteVoice());
 
             while (choice == 0) yield return null;
+            _voice.Stop();
+            if (choice == 3) _nextQuest = next;
             if (choice == 2)
             {
                 try { PlayerPrefs.DeleteKey(SaveKey); PlayerPrefs.Save(); } catch (Exception) { }
@@ -1056,10 +1441,19 @@ namespace Ekqo.Game
         public const string CompleteTitle = "Quest complete!";
         public const string CompleteText = "Ekqo is fast asleep in his glowing jar. Good night!";
 
+        /// <summary>What the complete card says for each quest (tools/pipeline records them too).</summary>
+        private static string CompleteTextFor(string quest) => quest switch
+        {
+            "q02" => "Ekqo's tummy is full, and he has his own little bowl!",
+            "q03" => "Ekqo is clean and shiny, and he loves bubbles!",
+            "q04" => "Ekqo met the whole family, and he grew! Chapter 1 complete!",
+            _ => CompleteText,
+        };
+
         private IEnumerator CompleteVoice()
         {
             yield return English(CompleteTitle);
-            yield return English(CompleteText);
+            yield return English(CompleteTextFor(_quest.Id));
         }
 
         // ---------- screen ----------
@@ -1075,28 +1469,15 @@ namespace Ekqo.Game
             if (styles != null) _root.styleSheets.Add(styles);
             else Debug.LogError("[Quest] Resources/QuestStyles.uss is missing.");
 
-            // Grandma's garden at night, top-down (Resources/Garden.txt and PixelArt.txt).
-            var map = PixelMap.Load("Garden", true);
-            _world = new PixelWorld(map);
-            _root.Add(_world);
-            var bushAt = map.Mark("ekqo_bush");
-            _ekqoHidden = bushAt + new Vector2(6, 8);     // only his tuft shows over the bush
-            _ekqoOut = bushAt + new Vector2(6, -40);      // floating above the bush
-            _childStart = map.Mark("door") + new Vector2(0, PixelArt.Tile);
-            // The big bush covers two tiles across and two down; the child walks around it.
-            var bushTile = map.MarkTile("ekqo_bush");
-            for (var dx = 0; dx < 2; dx++)
-                for (var dy = 0; dy < 2; dy++) _bushTiles.Add(bushTile + new Vector2Int(dx, dy));
-            _focus = map.Mark("focus") + new Vector2(PixelArt.Tile / 2f, PixelArt.Tile / 2f);
-
+            // The world (the place's map) is made for each quest in SetUpStage; it goes under all this.
             _child = new PixelSprite("child_side");
-            _child.style.unityBackgroundImageTintColor = Night.Character;
-            _world.Place(_child);
             _ekqo = new EkqoView();
-            _world.Place(_ekqo.Halo);
-            _world.Place(_ekqo);
-            _bush = new BushView(bushAt);
-            _world.Place(_bush);
+            // Bedtime (Q4): the light goes off over the room, not over the buttons.
+            _dark = new VisualElement { pickingMode = PickingMode.Ignore };
+            _dark.AddToClassList("layer");
+            _dark.style.backgroundColor = new Color(0.03f, 0.03f, 0.12f, 0.62f);
+            _dark.style.opacity = 0;
+            _root.Add(_dark);
 
             _fall = new FallingLight();
             _root.Add(_fall);
@@ -1153,15 +1534,97 @@ namespace Ekqo.Game
             ClearUI();
         }
 
-        private void ResetStage()
+        /// <summary>Which map a quest's place uses (Resources/*.txt).</summary>
+        private static string MapFor(Quest q) => q.Location switch
         {
-            foreach (var c in _clueSprites) _world.Unplace(c);
+            "house.kitchen" => "Kitchen",
+            "house.bathroom" => "Bathroom",
+            "house.living_room" => "LivingRoom",
+            _ => "Garden",
+        };
+
+        /// <summary>The family members who can stand in a room (a mark of the same name in the map).</summary>
+        private static readonly string[] People = { "grandma", "grandpa", "mom", "dad" };
+        private static string NpcFor(string speaker) => speaker == "parent" ? "mom" : speaker;
+        private static readonly Color Indoors = new Color(0.17f, 0.12f, 0.10f);
+
+        /// <summary>Makes the world for this quest's place: the map, the child, Ekqo, the bush, the family.</summary>
+        private void SetUpStage()
+        {
+            _night = _quest.TimeOfDay == "night";
+            var map = PixelMap.Load(MapFor(_quest), _night);
+            _world?.RemoveFromHierarchy();
+            _world = new PixelWorld(map);
+            _root.Insert(0, _world);
+            _root.style.backgroundColor = _night ? Night.Sky : Indoors;
+            _sparkles = null;
+            _bushTiles.Clear();
+            _blocked.Clear();
+            _npcs.Clear();
+
+            _child.style.unityBackgroundImageTintColor = _night ? Night.Character : Color.white;
+            _world.Place(_child);
+            _world.Place(_ekqo.Halo);
+            _world.Place(_ekqo);
+            _bush = null;
+            if (map.HasMark("ekqo_bush"))
+            {
+                // Grandma's garden (Q1): Ekqo hides in the big bush.
+                var bushAt = map.Mark("ekqo_bush");
+                _ekqoHidden = bushAt + new Vector2(6, 8);     // only his tuft shows over the bush
+                _ekqoOut = bushAt + new Vector2(6, -40);      // floating above the bush
+                // The big bush covers two tiles across and two down; the child walks around it.
+                var bushTile = map.MarkTile("ekqo_bush");
+                for (var dx = 0; dx < 2; dx++)
+                    for (var dy = 0; dy < 2; dy++) _bushTiles.Add(bushTile + new Vector2Int(dx, dy));
+                _bush = new BushView(bushAt);
+                _world.Place(_bush);
+            }
+            foreach (var who in People)
+            {
+                if (!map.HasMark(who)) continue;
+                var npc = new PixelSprite(who);
+                npc.Pos = map.Mark(who) + new Vector2((PixelArt.Tile - npc.Size.x) / 2f, PixelArt.Tile - npc.Size.y);
+                _world.Place(npc);
+                _npcs[who] = npc;
+                _blocked.Add(map.MarkTile(who));
+            }
+            _childStart = map.HasMark("start") ? map.Mark("start") : map.Mark("door") + new Vector2(0, PixelArt.Tile);
+            _focus = map.Mark("focus") + new Vector2(PixelArt.Tile / 2f, PixelArt.Tile / 2f);
+        }
+
+        private void ResetStage(SaveSnapshot save)
+        {
             _clueSprites.Clear();
+            SetUpStage();
+            _dark.style.opacity = 0;
+            _npcHop = 0;
+            _hopOnly = null;
+            _usedFor = null;
             _ekqo.Sleepy = false;
-            _ekqo.Glow = _ekqo.TargetGlow = 0.12f;
-            _ekqo.Pos = _ekqoHidden;
-            ShowEkqo(false);
-            // The child starts at Grandma's door and walks out in the opening scene.
+            _ekqo.Shake = 0;
+            _ekqo.style.rotate = new Rotate(new Angle(0, AngleUnit.Degree));
+            _ekqo.style.unityBackgroundImageTintColor = Color.white;
+            // He grows at the end of Chapter 1, and stays muddy until his bath (Q3).
+            _ekqo.StageScale = save != null && save.EkqoStage >= 2 ? 1.25f : 1;
+            _ekqo.Mud = string.CompareOrdinal(_quest.Id, "q03") <= 0 ? 1 : 0;
+            if (_bush != null)
+            {
+                // Q1: hidden in the bush, dim, until the child finds him and says hello.
+                _ekqoFollows = false;
+                _ekqo.Glow = _ekqo.TargetGlow = 0.12f;
+                _ekqo.Pos = _ekqoHidden;
+                ShowEkqo(false);
+            }
+            else
+            {
+                // After Q1, Ekqo goes everywhere with the child.
+                _ekqo.Glow = _ekqo.TargetGlow = 0.8f;
+                _ekqo.Pos = _world.Map.HasMark("ekqo") ? EkqoAt("ekqo") : _childStart;
+                _ekqoFollows = true;
+                ShowEkqo(true);
+            }
+            // The child starts at the door (or the map's start) and walks from there.
             _child.Pos = _childStart;
             _child.FaceLeft(false);
             _child.SetSprite("child_down");
@@ -1312,23 +1775,46 @@ namespace Ekqo.Game
             box.RemoveFromHierarchy();
         }
 
-        private IEnumerator PanelCard(IconView.Kind icon, string title, string text, string note)
+        private IEnumerator PanelCard(IconView.Kind icon, string title, string text, string note, string sprite = null, bool sayText = true)
         {
             ClearUI();
             var panel = new VisualElement();
             panel.AddToClassList("panel");
-            var i = new IconView(icon);
-            i.AddToClassList("panel__icon");
-            panel.Add(i);
+            panel.Add(PanelIcon(icon, sprite));
             panel.Add(Text(title, "panel__title"));
             panel.Add(Text(text, "panel__text"));
             if (!string.IsNullOrEmpty(note)) panel.Add(Text(note, "panel__text"));
             _ui.Add(panel);
             Burst();
             yield return English(title);
-            yield return English(text);
+            if (sayText) yield return English(text);
             yield return WaitNext();
         }
+
+        /// <summary>A panel's picture: a pixel sprite when there is one, else a drawn icon.</summary>
+        private static VisualElement PanelIcon(IconView.Kind icon, string sprite)
+        {
+            VisualElement i;
+            if (sprite != null && PixelArt.Has(sprite))
+            {
+                i = new VisualElement { pickingMode = PickingMode.Ignore };
+                PixelArt.Show(i, sprite);
+                i.AddToClassList("pixel-fit");
+            }
+            else i = new IconView(icon);
+            i.AddToClassList("panel__icon");
+            return i;
+        }
+
+        /// <summary>The picture for a reward item (Chapter 1).</summary>
+        private static string ItemSprite(string item) => item switch
+        {
+            "ekqo_bowl" => "item_bowl",
+            "bubble_toy" => "item_bubble_toy",
+            "badge_ch1" => "item_badge",
+            "outfit_ch1" => "item_outfit",
+            _ => null,
+        };
 
         private void ShowError(string message)
         {
@@ -1363,6 +1849,7 @@ namespace Ekqo.Game
         {
             if (string.IsNullOrEmpty(text) && key == null) yield break;
             _talking = speaker == "ekqo";
+            _speaker = speaker;
             yield return _voice.Say(key, text, speaker);
             _talking = false;
         }

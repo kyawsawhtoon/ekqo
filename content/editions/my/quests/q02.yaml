@@ -3,4 +3,69 @@ edition: my
 quest: q02
 say: [feel.hungry, verb.eat, verb.drink, food.rice, food.bread, food.fruit, drink.water, drink.milk]
 hear: [feel.thirsty, food.egg, food.soup, taste.tasty, taste.spicy, taste.sour]
-lines: {}        # TODO: Burmese lines for this quest's line and say/use steps (drafted offline, native-speaker reviewed)
+# Drafted for the Chapter 1 test (7 Dec), to be checked by Kyaw and a native-speaker reviewer.
+lines:
+  # The scene's own line is narrated; "<step>.<thing>" is what the child says about each thing.
+  tummy_rumbles:          { text: "မနက်ခင်း ရောက်ပြီ။ အက်ကိုရဲ့ ဗိုက်ထဲက ဂွီ ဂွီ မြည်လာတယ်။", support: "Morning! Ekqo's tummy rumbles loudly.", status: draft }
+  tummy_rumbles.window:   { text: "မနက်ခင်းပြီ။ နေထွက်နေပြီ", support: "It's morning! The sun is up.", status: draft }
+  tummy_rumbles.fridge:   { text: "ရေခဲသေတ္တာထဲမှာ စားစရာတွေ အများကြီး", support: "The fridge is full of food.", status: draft }
+  tummy_rumbles.stove:    { text: "မွှေးလိုက်တာ", support: "Something smells good!", status: draft }
+  tummy_rumbles.cups:     { text: "ရေသောက်တဲ့ ခွက်လေးတွေ", support: "Cups for water.", status: draft }
+  tummy_rumbles.table:    { text: "ဖွားဖွား မနက်စာ ချက်ထားတယ်", support: "Grandma made breakfast!", status: draft }
+  tummy_rumbles.after_event: { text: "အက်ကို ဗိုက်ဆာနေပြီ။ စားပွဲဆီ သွားရအောင်", support: "Ekqo is hungry! Let's go to the table.", status: draft }
+  grandma_hello:  { text: "အို... ဒီကလေးက ဘယ်သူလဲ။ ချစ်စရာလေး", support: "Oh! Who is this little one? So cute!", status: draft }
+  ask_hungry:
+    accept: [ဗိုက်ဆာလား]
+    tap: [ဗိုက်ဆာလား]
+    tap_support: ["Are you hungry?"]
+    tap_picture: [hungry]
+    wrong: [ကြောက်လား]
+    wrong_support: ["Are you scared?"]
+    wrong_picture: [scared]
+    reply: "ဗိုက်ဆာတယ်"
+    reply_support: "I'm hungry!"
+    status: draft
+  ask_grandma_food:
+    prompt: "အက်ကို ဘာ စားချင်လဲ"
+    support: "What does Ekqo want to eat?"
+    accept: [ထမင်း စားချင်တယ်, ပေါင်မုန့် စားချင်တယ်, အသီး စားချင်တယ်]
+    tap: [ထမင်း စားချင်တယ်, ပေါင်မုန့် စားချင်တယ်, အသီး စားချင်တယ်]
+    tap_support: ["He wants to eat rice", "He wants to eat bread", "He wants to eat fruit"]
+    tap_picture: [rice, bread, fruit]
+    wrong: [ရေ သောက်ချင်တယ်]
+    wrong_support: ["He wants to drink water"]
+    wrong_picture: [water]
+    reply: "ရော့... စားပါ"
+    reply_support: "Here you go. Eat up!"
+    status: draft
+  ask_grandma_drink:
+    prompt: "ဘာ သောက်ချင်လဲ"
+    support: "What does he want to drink?"
+    accept: [ရေ သောက်ချင်တယ်, နို့ သောက်ချင်တယ်]
+    tap: [ရေ သောက်ချင်တယ်, နို့ သောက်ချင်တယ်]
+    tap_support: ["He wants to drink water", "He wants to drink milk"]
+    tap_picture: [water, milk]
+    wrong: [ထမင်း စားချင်တယ်]
+    wrong_support: ["He wants to eat rice"]
+    wrong_picture: [rice]
+    reply: "ရော့... သောက်ပါ"
+    reply_support: "Here you go. Drink up!"
+    status: draft
+  # Ekqo's reaction to each food (the care moment).
+  try_foods.rice:   { text: "စားကောင်းတယ်", support: "Tasty!", status: draft }
+  try_foods.bread:  { text: "စားကောင်းတယ်", support: "Tasty!", status: draft }
+  try_foods.egg:    { text: "စားကောင်းတယ်", support: "Tasty!", status: draft }
+  try_foods.fruit:  { text: "ချဉ်တယ်... ဒါပေမဲ့ ကြိုက်တယ်! ထပ်စားချင်တယ်", support: "Sour... but I love it! I want more!", status: draft }
+  try_foods.chili:  { text: "စပ်တယ်! စပ်တယ်! ရေ... ရေ...", support: "Spicy! Spicy! Water... water...", status: draft }
+  tell_grandma_likes:
+    prompt: "အက်ကို ကြိုက်လား"
+    support: "Does Ekqo like it?"
+    accept: [ကြိုက်တယ်, စားကောင်းတယ်]
+    tap: [ကြိုက်တယ်, စားကောင်းတယ်]
+    tap_support: ["He likes it", "It's tasty"]
+    tap_picture: [like, tasty]
+    wrong: [စပ်တယ်]
+    wrong_support: ["It's spicy"]
+    reply: "ဝမ်းသာလိုက်တာ"
+    reply_support: "I'm so glad!"
+    status: draft
