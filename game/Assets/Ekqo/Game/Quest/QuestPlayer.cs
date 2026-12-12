@@ -226,6 +226,7 @@ namespace Ekqo.Game
                 _ekqo.Tick(_time, dt);
             }
             _world?.Layout();
+            KeepApart();
             UpdatePointers();
             _fall?.MarkDirtyRepaint();
             // Needs rise with active play only (Q1 has none unlocked yet).
@@ -385,7 +386,7 @@ namespace Ekqo.Game
                 caption.Add(text);
             }
             caption.Add(Text(english, "caption__support", burmese.Length > 0 ? "hint" : "caption__support--only"));
-            _ui.Add(caption);
+            TopStack().Add(caption);
             return caption;
         }
 
@@ -1706,6 +1707,8 @@ namespace Ekqo.Game
             _bubbleSpeaker.SetText(name);
             _bubbleSpeaker.EnableInClassList("hidden", string.IsNullOrEmpty(name));
             _bubbleText.SetText(text);
+            // Long lines get a smaller size, so the box doesn't grow up into the choices.
+            _bubble.EnableInClassList("bubble--long", (text?.Length ?? 0) > LongLine);
             _bubbleText.EnableInClassList("hidden", string.IsNullOrEmpty(text));
             _bubbleSupport.text = support ?? "";
             _bubbleSupport.style.display = string.IsNullOrEmpty(support)
@@ -1748,6 +1751,101 @@ namespace Ekqo.Game
             _talking = false;
         }
 
+        // ---------- keeping text boxes apart (Kyaw, 12 Dec) ----------
+
+        /// <summary>Lines longer than this (in characters) use the smaller dialogue text.</summary>
+        private const int LongLine = 48;
+
+        private VisualElement _top;
+
+        /// <summary>The column at the top for instructions and captions: they stack, never overlap.</summary>
+        private VisualElement TopStack()
+        {
+            if (_top == null || _top.parent != _ui)
+            {
+                _top = new VisualElement { pickingMode = PickingMode.Ignore };
+                _top.AddToClassList("top-stack");
+                _ui.Add(_top);
+            }
+            return _top;
+        }
+
+        /// <summary>
+        /// Every frame: the choices sit between the top stack and the dialogue box, and anything
+        /// too big for its space (long Burmese, many cards, a small tablet) is scaled down to fit.
+        /// </summary>
+        private void KeepApart()
+        {
+            if (_ui == null || _root == null || _bubble == null) return;
+            var h = _root.layout.height;
+            if (float.IsNaN(h) || h < 10) return;
+            var top = 0.14f * h;
+            if (_top != null && _top.parent == _ui && _top.childCount > 0 && !float.IsNaN(_top.layout.yMax))
+                top = Mathf.Max(top, _top.layout.yMax + 10);
+            // Clear of the light and hear buttons in the bottom corners, and of the dialogue box.
+            var bottom = 0.30f * h;
+            var bubbleShown = !_bubble.ClassListContains("hidden") && _bubble.resolvedStyle.display != DisplayStyle.None && !float.IsNaN(_bubble.layout.yMin);
+            if (bubbleShown)
+                bottom = Mathf.Max(bottom, h - _bubble.layout.yMin + 12);
+            foreach (var child in _ui.Children())
+            {
+                if (child.ClassListContains("choices"))
+                {
+                    Place(child, top, bottom);
+                    foreach (var side in child.Children()) FitContent(side);
+                }
+                else if (child.ClassListContains("choices-row"))
+                {
+                    Place(child, top, bottom);
+                    FitContent(child);
+                }
+                else if (child.ClassListContains("panel") && !child.ClassListContains("panel--end"))
+                {
+                    // Panels grow downwards from their top: shrink one that would run off the screen.
+                    var room = h - 0.02f * h - child.layout.yMin;
+                    if (bubbleShown) room = Mathf.Min(room, _bubble.layout.yMin - 12 - child.layout.yMin);
+                    SetScale(child, Fit(child.layout.width, child.layout.height, child.layout.width, room));
+                }
+            }
+        }
+
+        private static void Place(VisualElement e, float top, float bottom)
+        {
+            if (Mathf.Abs(e.resolvedStyle.top - top) > 0.5f) e.style.top = top;
+            if (Mathf.Abs(e.resolvedStyle.bottom - bottom) > 0.5f) e.style.bottom = bottom;
+        }
+
+        /// <summary>Scales a box down (around its centre) until all its children fit inside it.</summary>
+        private static void FitContent(VisualElement box)
+        {
+            if (box.childCount == 0 || float.IsNaN(box.layout.height)) return;
+            float minX = float.MaxValue, minY = float.MaxValue, maxX = float.MinValue, maxY = float.MinValue;
+            foreach (var c in box.Children())
+            {
+                if (c.resolvedStyle.display == DisplayStyle.None || float.IsNaN(c.layout.width)) continue;
+                var m = c.resolvedStyle;
+                minX = Mathf.Min(minX, c.layout.xMin - m.marginLeft);
+                maxX = Mathf.Max(maxX, c.layout.xMax + m.marginRight);
+                minY = Mathf.Min(minY, c.layout.yMin - m.marginTop);
+                maxY = Mathf.Max(maxY, c.layout.yMax + m.marginBottom);
+            }
+            if (maxX < minX) return;
+            SetScale(box, Fit(maxX - minX, maxY - minY, box.layout.width, box.layout.height));
+        }
+
+        private static float Fit(float needW, float needH, float haveW, float haveH)
+        {
+            if (float.IsNaN(needW + needH + haveW + haveH)) return 1;
+            if (needW <= 0 || needH <= 0 || haveW <= 0 || haveH <= 0) return 1;
+            return Mathf.Clamp(Mathf.Min(haveW / needW, haveH / needH), 0.5f, 1);
+        }
+
+        private static void SetScale(VisualElement e, float s)
+        {
+            if (Mathf.Abs(e.resolvedStyle.scale.value.x - s) < 0.005f) return;
+            e.style.scale = new Scale(new Vector3(s, s, 1));
+        }
+
         /// <summary>What to do now, for the child, plus an English hint for the grown-up.</summary>
         private VisualElement SetInstruction(string forChild, string hint)
         {
@@ -1757,7 +1855,7 @@ namespace Ekqo.Game
             if (!string.IsNullOrEmpty(hint)) box.Add(Text(hint, "instruction__hint", "hint"));
             // Kyaw (7 Dec): taps go through the banner to the garden behind it.
             box.Query<VisualElement>().ForEach(v => v.pickingMode = PickingMode.Ignore);
-            _ui.Add(box);
+            TopStack().Add(box);
             return box;
         }
 
