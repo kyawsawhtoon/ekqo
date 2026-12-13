@@ -14,7 +14,7 @@ Label { -unity-text-generator: advanced; white-space: normal; color: rgb(40, 30,
 
 /* Dialogue box at the bottom, under the world, so it never covers Ekqo. The speaker's name
    sits in a tab on its top edge. */
-.bubble          { position: absolute; left: 13%; right: 13%; bottom: 3%; min-height: 128px; padding: 22px 30px 16px 30px;
+.bubble          { position: absolute; left: 132px; right: 132px; bottom: 3%; min-height: 128px; padding: 22px 30px 16px 30px;
                    border-radius: 8px; border-width: 6px; border-color: rgb(27, 26, 44);
                    background-color: rgb(255, 251, 232); align-items: flex-start; justify-content: center; }
 .bubble__name    { position: absolute; top: -26px; left: 22px; padding: 2px 14px; border-radius: 6px; border-width: 4px;
@@ -22,11 +22,15 @@ Label { -unity-text-generator: advanced; white-space: normal; color: rgb(40, 30,
 .bubble__speaker { font-size: 20px; -unity-font-style: bold; color: rgb(27, 26, 44); }
 .bubble__line    { justify-content: flex-start; }
 .bubble__text    { font-size: 46px; -unity-text-align: middle-left; }
+.bubble--long .bubble__text { font-size: 36px; }
 .bubble__support { font-size: 22px; color: rgb(110, 100, 130); margin-top: 4px; -unity-text-align: middle-left; }
 .hidden          { display: none; }
 
 /* Story caption for scenes: the Burmese line, with the English under it */
-.caption { position: absolute; left: 12%; right: 12%; top: 6%; font-size: 28px; color: rgb(255, 247, 214);
+/* Captions and instructions stack in one column at the top, so they never sit on each other
+   (Kyaw, 12 Dec). The choices below are placed under this stack and above the dialogue box. */
+.top-stack { position: absolute; left: 12%; right: 12%; top: 2%; align-items: center; }
+.caption { align-self: stretch; margin-bottom: 8px; font-size: 28px; color: rgb(255, 247, 214);
            -unity-text-align: middle-center; padding: 12px 20px; border-radius: 8px; border-width: 4px;
            border-color: rgb(27, 26, 44); background-color: rgba(27, 26, 44, 0.80); align-items: center; }
 .caption Label            { color: rgb(255, 247, 214); }
@@ -71,7 +75,7 @@ Label { -unity-text-generator: advanced; white-space: normal; color: rgb(40, 30,
 .stamp        { position: absolute; left: 1%; bottom: 0.5%; font-size: 12px; color: rgba(255, 247, 214, 0.45); }
 
 /* Instruction to the child, above the choices */
-.instruction  { position: absolute; left: 20%; right: 20%; top: 3%; font-size: 24px; color: rgb(255, 247, 214);
+.instruction  { min-width: 52%; max-width: 80%; margin-bottom: 8px; font-size: 24px; color: rgb(255, 247, 214);
                 -unity-text-align: middle-center; padding: 8px 16px; border-radius: 8px; border-width: 4px;
                 border-color: rgb(27, 26, 44); background-color: rgba(27, 26, 44, 0.80); }
 
@@ -79,7 +83,7 @@ Label { -unity-text-generator: advanced; white-space: normal; color: rgb(40, 30,
 .choices      { position: absolute; left: 2%; right: 2%; top: 18%; bottom: 25%; flex-direction: row;
                 justify-content: space-between; align-items: center; }
 .choices__side { width: 30%; align-items: center; justify-content: center; }
-.card         { width: 200px; margin: 8px 0; padding: 12px; border-radius: 8px; background-color: rgb(255, 251, 232);
+.card         { flex-shrink: 0; width: 200px; margin: 8px 0; padding: 12px; border-radius: 8px; background-color: rgb(255, 251, 232);
                 align-items: center; border-width: 6px; border-color: rgb(27, 26, 44); }
 .card:active  { scale: 0.95 0.95; }
 .card--right  { border-color: rgb(63, 155, 70); background-color: rgb(214, 245, 200); }
@@ -113,7 +117,7 @@ Label { -unity-text-generator: advanced; white-space: normal; color: rgb(40, 30,
 .word__gloss  { font-size: 22px; color: rgb(120, 110, 140); }
 
 /* Reward, discovery and end cards in the middle */
-.panel        { position: absolute; left: 22%; right: 22%; top: 16%; padding: 26px; border-radius: 8px;
+.panel        { position: absolute; left: 22%; right: 22%; top: 16%; transform-origin: center top; padding: 26px; border-radius: 8px;
                 border-width: 6px; border-color: rgb(27, 26, 44); background-color: rgb(255, 251, 232); align-items: center; }
 .panel__icon  { width: 160px; height: 160px; }
 .panel__title { font-size: 32px; -unity-font-style: bold; -unity-text-align: middle-center; margin-top: 8px; }
