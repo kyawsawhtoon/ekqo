@@ -53,6 +53,24 @@
       document.getElementById("start").remove();
       var loading = document.getElementById("loading");
       loading.style.display = "flex";
+      document.getElementById("pct").textContent = "0%";
+      // Kyaw (13 Dec): right after a new version is published, the browser can still hold the
+      // old page, whose game files are gone, and it hung on "Loading Ekqo…". Load the newest
+      // page once; if the files still don't come, say so instead of waiting forever.
+      if (typeof createUnityInstance !== "function") {
+        var fresh = new URL(location.href);
+        if (!fresh.searchParams.has("v")) { fresh.searchParams.set("v", Date.now()); location.replace(fresh.toString()); return; }
+        loading.textContent = "Ekqo could not load its files. Please reload the page. (An ad blocker can also stop it.)";
+        return;
+      }
+      var started = false, lastProgress = Date.now();
+      var watch = setInterval(function () {
+        if (started) { clearInterval(watch); return; }
+        if (Date.now() - lastProgress > 60000) {
+          clearInterval(watch);
+          loading.textContent = "Ekqo is taking too long to load. Please check the internet connection and reload the page.";
+        }
+      }, 5000);
       createUnityInstance(document.getElementById("unity-canvas"), {
         dataUrl: "Build/141d8636672308813d0dccff3768ebc2.data.unityweb",
         frameworkUrl: "Build/6069a637f6e69a1cf7e79ec2eb1493be.framework.js.unityweb",
@@ -62,11 +80,16 @@
         productName: "EkQo",
         productVersion: "1.0",
       }, function (progress) {
-        document.getElementById("pct").textContent = Math.round(progress * 100) + "%";
+        lastProgress = Date.now();
+        if (progress >= 1) started = true;   // downloaded; starting up can take a while on slow tablets
+        var pct = document.getElementById("pct");
+        if (pct) pct.textContent = Math.round(progress * 100) + "%";
       }).then(function (instance) {
+        started = true;
         window.unityInstance = instance;
         loading.remove();
       }).catch(function (message) {
+        started = true;
         loading.textContent = "Ekqo could not start: " + message;
       });
     }, { once: true });
