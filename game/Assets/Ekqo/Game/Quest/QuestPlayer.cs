@@ -1035,6 +1035,7 @@ namespace Ekqo.Game
             if (options.Any(o => o.Correct && !_used.Contains(o.Text)))
                 options = options.Where(o => !(o.Correct && _used.Contains(o.Text))).ToList();
             var sides = ChoiceColumns();
+            sides[0].parent.EnableInClassList("choices--many", options.Count > 2);
             var cards = new Dictionary<TapOption, VisualElement>();
             var meanings = new Dictionary<TapOption, Label>();
             TapOption picked = null, answer = null;
@@ -1786,18 +1787,26 @@ namespace Ekqo.Game
             var bottom = 0.30f * h;
             var bubbleShown = !_bubble.ClassListContains("hidden") && _bubble.resolvedStyle.display != DisplayStyle.None && !float.IsNaN(_bubble.layout.yMin);
             if (bubbleShown)
-                bottom = Mathf.Max(bottom, h - _bubble.layout.yMin + 12);
+            {
+                // The name tag sticks out above the box.
+                var boxTop = _bubble.layout.yMin;
+                if (!_bubbleSpeaker.ClassListContains("hidden") && !float.IsNaN(_bubbleSpeaker.layout.yMin))
+                    boxTop += Mathf.Min(0, _bubbleSpeaker.layout.yMin);
+                bottom = Mathf.Max(bottom, h - boxTop + 12);
+            }
             foreach (var child in _ui.Children())
             {
                 if (child.ClassListContains("choices"))
                 {
                     Place(child, top, bottom);
-                    foreach (var side in child.Children()) FitContent(side);
+                    // Each side column is as tall as its cards (it isn't stretched), so the
+                    // cards are measured against the whole choices area instead.
+                    foreach (var side in child.Children()) FitContent(side, side.layout.width, child.layout.height);
                 }
                 else if (child.ClassListContains("choices-row"))
                 {
                     Place(child, top, bottom);
-                    FitContent(child);
+                    FitContent(child, child.layout.width, child.layout.height);
                 }
                 else if (child.ClassListContains("panel") && !child.ClassListContains("panel--end"))
                 {
@@ -1816,9 +1825,9 @@ namespace Ekqo.Game
         }
 
         /// <summary>Scales a box down (around its centre) until all its children fit inside it.</summary>
-        private static void FitContent(VisualElement box)
+        private static void FitContent(VisualElement box, float haveW, float haveH)
         {
-            if (box.childCount == 0 || float.IsNaN(box.layout.height)) return;
+            if (box.childCount == 0 || float.IsNaN(haveW + haveH)) return;
             float minX = float.MaxValue, minY = float.MaxValue, maxX = float.MinValue, maxY = float.MinValue;
             foreach (var c in box.Children())
             {
@@ -1830,14 +1839,14 @@ namespace Ekqo.Game
                 maxY = Mathf.Max(maxY, c.layout.yMax + m.marginBottom);
             }
             if (maxX < minX) return;
-            SetScale(box, Fit(maxX - minX, maxY - minY, box.layout.width, box.layout.height));
+            SetScale(box, Fit(maxX - minX, maxY - minY, haveW, haveH));
         }
 
         private static float Fit(float needW, float needH, float haveW, float haveH)
         {
             if (float.IsNaN(needW + needH + haveW + haveH)) return 1;
             if (needW <= 0 || needH <= 0 || haveW <= 0 || haveH <= 0) return 1;
-            return Mathf.Clamp(Mathf.Min(haveW / needW, haveH / needH), 0.5f, 1);
+            return Mathf.Clamp(Mathf.Min(haveW / needW, haveH / needH), 0.4f, 1);
         }
 
         private static void SetScale(VisualElement e, float s)
