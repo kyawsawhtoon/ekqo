@@ -1,6 +1,6 @@
 {
  "schema": "ekqo.bundle/1",
- "version": "1f1118a28236",
+ "version": "a9d10b2d9aae",
  "core": {
   "world": {
    "schema": "ekqo.world/1",
@@ -2147,9 +2147,18 @@
      },
      {
       "id": "grandma_hello",
-      "meaning": "Oh! Who is this little one? So cute!",
-      "type": "line",
-      "speaker": "grandma"
+      "meaning": "Grandma asks who this little one is. The child tells her it is Ekqo.",
+      "type": "say",
+      "speaker": "grandma",
+      "expects": {
+       "intent": "tells Grandma this is Ekqo",
+       "pattern": "pat.this_is"
+      },
+      "ai": {
+       "npc_vary": true,
+       "judge": "meaning"
+      },
+      "task": "Tell Grandma who this is."
      },
      {
       "id": "teach_food",
@@ -2589,7 +2598,7 @@
      },
      {
       "id": "introduce",
-      "meaning": "The child introduces three family members to Ekqo.",
+      "meaning": "The child introduces three family members to Ekqo. Ekqo answers the child, not the family.",
       "type": "use",
       "speaker": "ekqo",
       "expects": {
@@ -2605,12 +2614,20 @@
      },
      {
       "id": "welcome",
-      "meaning": "Welcome!",
-      "type": "line",
+      "meaning": "Grandma welcomes everyone and asks if they will eat. The child says yes, let's eat.",
+      "type": "say",
       "speaker": "grandma",
-      "concepts": [
-       "phrase.welcome"
-      ]
+      "expects": {
+       "intent": "says they will eat",
+       "concepts": [
+        "phrase.welcome"
+       ]
+      },
+      "ai": {
+       "npc_vary": true,
+       "judge": "meaning"
+      },
+      "task": "Answer Grandma."
      },
      {
       "id": "how_are_you",
@@ -5082,8 +5099,28 @@
       "status": "draft"
      },
      "grandma_hello": {
-      "text": "အို... ဒီကလေးက ဘယ်သူလဲ။ ချစ်စရာလေး",
-      "support": "Oh! Who is this little one? So cute!",
+      "prompt": "အို... ဒီကလေးက ဘယ်သူလဲ",
+      "support": "Oh! Who is this little one?",
+      "accept": [
+       "ဒါ အက်ကို ပါ"
+      ],
+      "tap": [
+       "ဒါ အက်ကို ပါ"
+      ],
+      "tap_support": [
+       "This is Ekqo"
+      ],
+      "wrong": [
+       "ဒါ အဘွား ပါ"
+      ],
+      "wrong_support": [
+       "This is grandma"
+      ],
+      "wrong_picture": [
+       "grandma"
+      ],
+      "reply": "အက်ကို လား... ချစ်စရာလေး",
+      "reply_support": "Ekqo? So cute!",
       "status": "draft"
      },
      "ask_hungry": {
@@ -5477,13 +5514,36 @@
        "grandma",
        "grandpa"
       ],
-      "reply": "မင်္ဂလာပါ",
-      "reply_support": "Hello!",
+      "reply": "အော်... ဟုတ်လား",
+      "reply_support": "Oh, I see!",
       "status": "draft"
      },
      "welcome": {
-      "text": "ကြိုဆိုပါတယ်",
-      "support": "Welcome!",
+      "prompt": "ကြိုဆိုပါတယ်။ ထမင်း စားကြမလား",
+      "support": "Welcome! Shall we eat?",
+      "accept": [
+       "စားမယ်"
+      ],
+      "tap": [
+       "စားမယ်"
+      ],
+      "tap_support": [
+       "Let's eat"
+      ],
+      "wrong": [
+       "အိပ်မယ်"
+      ],
+      "wrong_support": [
+       "I'll sleep"
+      ],
+      "tap_picture": [
+       "eat"
+      ],
+      "wrong_picture": [
+       "bed"
+      ],
+      "reply": "လာ... စားကြရအောင်",
+      "reply_support": "Come, let's eat!",
       "status": "draft"
      },
      "how_are_you": {

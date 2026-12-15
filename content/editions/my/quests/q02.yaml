@@ -13,7 +13,18 @@ lines:
   tummy_rumbles.cups:     { text: "ရေသောက်တဲ့ ခွက်လေးတွေ", support: "Cups for water.", status: draft }
   tummy_rumbles.table:    { text: "ဖွားဖွား မနက်စာ ချက်ထားတယ်", support: "Grandma made breakfast!", status: draft }
   tummy_rumbles.after_event: { text: "အက်ကို ဗိုက်ဆာနေပြီ။ စားပွဲဆီ သွားရအောင်", support: "Ekqo is hungry! Let's go to the table.", status: draft }
-  grandma_hello:  { text: "အို... ဒီကလေးက ဘယ်သူလဲ။ ချစ်စရာလေး", support: "Oh! Who is this little one? So cute!", status: draft }
+  grandma_hello:
+    prompt: "အို... ဒီကလေးက ဘယ်သူလဲ"
+    support: "Oh! Who is this little one?"
+    accept: [ဒါ အက်ကို ပါ]
+    tap: [ဒါ အက်ကို ပါ]
+    tap_support: ["This is Ekqo"]
+    wrong: [ဒါ အဘွား ပါ]
+    wrong_support: ["This is grandma"]
+    wrong_picture: [grandma]
+    reply: "အက်ကို လား... ချစ်စရာလေး"
+    reply_support: "Ekqo? So cute!"
+    status: draft
   ask_hungry:
     accept: [ဗိုက်ဆာလား]
     tap: [ဗိုက်ဆာလား]

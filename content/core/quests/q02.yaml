@@ -27,7 +27,8 @@ steps:
       - { id: stove,  meaning: "Something smells good!" }
       - { id: cups,   concept: drink.water, meaning: "Cups for water." }
       - { id: table,  meaning: "Grandma made breakfast!", goal: true }
-  - { id: grandma_hello, type: line, speaker: grandma, meaning: "Oh! Who is this little one? So cute!" }
+  # Kyaw (15 Dec): the child talks with the family; Ekqo doesn't talk with them.
+  - { id: grandma_hello, type: say, speaker: grandma, task: "Tell Grandma who this is.", meaning: "Grandma asks who this little one is. The child tells her it is Ekqo.", expects: { intent: "tells Grandma this is Ekqo", pattern: pat.this_is }, ai: { npc_vary: true, judge: meaning } }
   - { id: teach_food,   type: teach, concepts: [feel.hungry, verb.eat, verb.drink, food.rice, food.bread, food.fruit, drink.water, drink.milk], patterns: [pat.want_to_eat, pat.want_to_drink] }
   - { id: ask_hungry,   type: say, speaker: ekqo, task: "Ask Ekqo if he is hungry.", meaning: "The child asks Ekqo if he's hungry.", expects: { intent: "asks Ekqo whether he is hungry", concepts: [feel.hungry] }, ai: { npc_vary: true, judge: meaning } }
   - { id: ask_grandma_food, type: use, speaker: grandma, task: "Ask Grandma for some food for Ekqo.", meaning: "Grandma asks what Ekqo wants. The child asks for a food for him.", expects: { intent: "asks Grandma for a food", pattern: pat.want_to_eat }, ai: { npc_vary: true, judge: meaning } }
