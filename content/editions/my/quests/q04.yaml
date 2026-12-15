@@ -19,10 +19,22 @@ lines:
     tap: [ဒါ အမေ ပါ, ဒါ အဖေ ပါ, ဒါ အဘွား ပါ, ဒါ အဘိုး ပါ]
     tap_support: ["This is my mother", "This is my father", "This is my grandma", "This is my grandpa"]
     tap_picture: [mother, father, grandma, grandpa]
-    reply: "မင်္ဂလာပါ"
-    reply_support: "Hello!"
+    reply: "အော်... ဟုတ်လား"
+    reply_support: "Oh, I see!"
     status: draft
-  welcome:         { text: "ကြိုဆိုပါတယ်", support: "Welcome!", status: draft }
+  welcome:
+    prompt: "ကြိုဆိုပါတယ်။ ထမင်း စားကြမလား"
+    support: "Welcome! Shall we eat?"
+    accept: [စားမယ်]
+    tap: [စားမယ်]
+    tap_support: ["Let's eat"]
+    tap_picture: [eat]
+    wrong: [အိပ်မယ်]
+    wrong_support: ["I'll sleep"]
+    wrong_picture: [bed]
+    reply: "လာ... စားကြရအောင်"
+    reply_support: "Come, let's eat!"
+    status: draft
   how_are_you:
     prompt: "နေကောင်းလား"
     support: "How are you?"

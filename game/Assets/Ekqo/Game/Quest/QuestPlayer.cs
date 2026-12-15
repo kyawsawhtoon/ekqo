@@ -678,7 +678,12 @@ namespace Ekqo.Game
                 _tapped = null;
 
                 // Kyaw (2 Dec): a click walks there; a click on a thing walks up to it and looks.
-                var thing = list.FirstOrDefault(t => shown.Contains(t) && IsOn(tap, t, tiles[t.Id]));
+                // Kyaw (15 Dec): the soap's sparkle sits on the mirror above it, and a tap there kept
+                // finding the mirror again. A spot still to look at wins, then one tapped right on.
+                var thing = list.Where(t => shown.Contains(t) && IsOn(tap, t, tiles[t.Id]))
+                    .OrderBy(t => targets.ContainsKey(t.Id) ? 0 : 1)
+                    .ThenBy(t => Footprint(t, tiles[t.Id]).Contains(tap) ? 0 : 1)
+                    .FirstOrDefault();
                 PutAway();
                 if (thing == null)
                 {
@@ -1178,7 +1183,8 @@ namespace Ekqo.Game
                 meanings[o].RemoveFromClassList("hidden");
                 cards[o].AddToClassList("card--glow");
                 yield return English(SpokenSupport(o));
-                yield return Speak("ekqo", o.Concept != null ? $"word/{o.Concept}" : null, o.Text);
+                // The child's own answer: Ekqo's mouth stays still (Kyaw, 15 Dec).
+                yield return Speak("child", o.Concept != null ? $"word/{o.Concept}" : null, o.Text);
                 yield return new WaitForSeconds(0.3f);
                 cards[o].RemoveFromClassList("card--glow");
             }
@@ -1402,7 +1408,7 @@ namespace Ekqo.Game
                 chip.Add(w);
                 chip.Add(Text(_text.Gloss(c), "chip__gloss", "hint"));
                 var concept = c;
-                chip.RegisterCallback<ClickEvent>(_ => StartCoroutine(Speak("ekqo", $"word/{concept}", _text.Word(concept))));
+                chip.RegisterCallback<ClickEvent>(_ => StartCoroutine(Speak("child", $"word/{concept}", _text.Word(concept))));
                 chips.Add(chip);
             }
             panel.Add(chips);

@@ -30,8 +30,8 @@ steps:
       - { id: plant,  meaning: "Grandma's plant is so green." }
       - { id: table,  meaning: "Everyone is here for dinner!", goal: true }
   - { id: teach_family, type: teach, concepts: [family.mother, family.father, family.grandma, family.grandpa, phrase.how_are_you, phrase.im_fine], patterns: [pat.this_is] }
-  - { id: introduce,    type: use, speaker: ekqo, repeat: 3, task: "Introduce your family to Ekqo.", meaning: "The child introduces three family members to Ekqo.", expects: { intent: "introduces a family member", pattern: pat.this_is }, ai: { npc_vary: true, judge: meaning } }
-  - { id: welcome,      type: line, speaker: grandma, meaning: "Welcome!", concepts: [phrase.welcome] }
+  - { id: introduce,    type: use, speaker: ekqo, repeat: 3, task: "Introduce your family to Ekqo.", meaning: "The child introduces three family members to Ekqo. Ekqo answers the child, not the family.", expects: { intent: "introduces a family member", pattern: pat.this_is }, ai: { npc_vary: true, judge: meaning } }
+  - { id: welcome,      type: say, speaker: grandma, task: "Answer Grandma.", meaning: "Grandma welcomes everyone and asks if they will eat. The child says yes, let's eat.", expects: { intent: "says they will eat", concepts: [phrase.welcome] }, ai: { npc_vary: true, judge: meaning } }
   - { id: how_are_you,  type: say, speaker: grandpa, task: "Answer Grandpa.", meaning: "Grandpa asks the child how they are. The child answers.", expects: { intent: "says they are well", concepts: [phrase.im_fine] }, ai: { npc_vary: true, judge: meaning } }
   - { id: grandpa_joke, type: scene, effect: joke, meaning: "Grandpa tells a joke. Everyone laughs." }
   - { id: dinner_hum,   type: scene, effect: hum, meaning: "Ekqo hums while he eats." }
