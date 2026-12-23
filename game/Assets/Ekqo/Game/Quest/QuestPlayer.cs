@@ -209,7 +209,7 @@ namespace Ekqo.Game
             if (_ekqoFollows && _ekqo != null && _child != null)
             {
                 // Ekqo floats along beside the child (Chapter 1, after Q1).
-                var target = _child.Pos + new Vector2(22, -16);
+                var target = _child.Pos + new Vector2(24, 28 - _ekqo.Size.y);   // his feet level with the child's
                 _ekqo.Pos = Vector2.Lerp(_ekqo.Pos, target, 1 - Mathf.Exp(-dt * 4));
             }
             _npcHop = Mathf.MoveTowards(_npcHop, 0, dt * 0.5f);
@@ -244,7 +244,7 @@ namespace Ekqo.Game
             }
             if (save != null) { save.CurrentQuest = null; save.StepIndex = 0; }   // quests restart from the top
             var playedBefore = save != null && save.CompletedQuests.Contains(questId);
-            ResetStage(save);
+            ResetStage();
 
             _engine = new QuestEngine(_bundle, save);
             _events.Clear();
@@ -400,7 +400,7 @@ namespace Ekqo.Game
             var burmese = line?.Text ?? "";
             var english = line?.Support ?? LineText.CleanMeaning(step.Meaning);
             var caption = Caption(burmese, english);
-            StartCoroutine(Effect(effect));
+            StartCoroutine(Effect(effect, step));
             if (burmese.Length > 0)
             {
                 _hearAgain = () => Speak("narrator", null, burmese);
@@ -411,7 +411,7 @@ namespace Ekqo.Game
             caption.RemoveFromHierarchy();
         }
 
-        private IEnumerator Effect(string effect)
+        private IEnumerator Effect(string effect, Step step)
         {
             switch (effect)
             {
@@ -451,13 +451,14 @@ namespace Ekqo.Game
                     break;
                 case "grow":     // all the kind words make Ekqo grow (end of Chapter 1)
                     _ekqo.TargetGlow = 1;
-                    var from = _ekqo.StageScale;
+                    var stage = step.Stage ?? _ekqo.Stage + 1;
+                    var bigger = EkqoView.SizeAt(stage).x / _ekqo.Size.x;
                     for (var t = 0f; t < 1; t += Time.deltaTime * 0.6f)
                     {
-                        _ekqo.StageScale = Mathf.Lerp(from, 1.25f, Mathf.SmoothStep(0, 1, t));
+                        _ekqo.Growing = Mathf.Lerp(1, bigger, Mathf.SmoothStep(0, 1, t));
                         yield return null;
                     }
-                    _ekqo.StageScale = 1.25f;
+                    _ekqo.SetStage(stage);
                     Burst();
                     break;
             }
@@ -495,7 +496,7 @@ namespace Ekqo.Game
             ClearUI();
             yield return Narrate(step, "grow");
             var line = _text.EditionLine(_quest.Id, step.Id);
-            yield return PanelCard(IconView.Kind.Page, GrewTitle, line?.Support ?? LineText.CleanMeaning(step.Meaning), null, "ekqo", false);
+            yield return PanelCard(IconView.Kind.Page, GrewTitle, line?.Support ?? LineText.CleanMeaning(step.Meaning), null, _ekqo.Portrait, false);
         }
 
         public const string GrewTitle = "Ekqo grew!";
@@ -1579,8 +1580,9 @@ namespace Ekqo.Game
             {
                 // Grandma's garden (Q1): Ekqo hides in the big bush.
                 var bushAt = map.Mark("ekqo_bush");
-                _ekqoHidden = bushAt + new Vector2(6, 8);     // only his tuft shows over the bush
-                _ekqoOut = bushAt + new Vector2(6, -40);      // floating above the bush
+                var left = (bushAt.x + 28) - _ekqo.Size.x / 2f;                    // the middle of the bush
+                _ekqoHidden = new Vector2(left, bushAt.y + 6);                     // only his tuft shows over the bush
+                _ekqoOut = new Vector2(left, bushAt.y + 13 - _ekqo.Size.y);        // sitting on top of the bush
                 // The big bush covers two tiles across and two down; the child walks around it.
                 var bushTile = map.MarkTile("ekqo_bush");
                 for (var dx = 0; dx < 2; dx++)
@@ -1601,9 +1603,11 @@ namespace Ekqo.Game
             _focus = map.Mark("focus") + new Vector2(PixelArt.Tile / 2f, PixelArt.Tile / 2f);
         }
 
-        private void ResetStage(SaveSnapshot save)
+        private void ResetStage()
         {
             _clueSprites.Clear();
+            // He is as big as the story has him at the start of this quest, also when it is played again.
+            _ekqo.SetStage(QuestEngine.StageAtStart(_bundle, _quest.Id));
             SetUpStage();
             _dark.style.opacity = 0;
             _npcHop = 0;
@@ -1613,8 +1617,7 @@ namespace Ekqo.Game
             _ekqo.Shake = 0;
             _ekqo.style.rotate = new Rotate(new Angle(0, AngleUnit.Degree));
             _ekqo.style.unityBackgroundImageTintColor = Color.white;
-            // He grows at the end of Chapter 1, and stays muddy until his bath (Q3).
-            _ekqo.StageScale = save != null && save.EkqoStage >= 2 ? 1.25f : 1;
+            // He stays muddy until his bath (Q3).
             _ekqo.Mud = string.CompareOrdinal(_quest.Id, "q03") <= 0 ? 1 : 0;
             if (_bush != null)
             {

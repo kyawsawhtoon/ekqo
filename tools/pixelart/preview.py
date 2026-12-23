@@ -96,18 +96,19 @@ def halo(size, strength):
     return img
 
 
-def garden(palette, sprites, ekqo_out=True, ekqo="ekqo"):
+def garden(palette, sprites, ekqo_out=True, ekqo="ekqo1"):
     """The map with the characters placed like QuestPlayer does (same offsets)."""
     g, marks = ground(palette, sprites)
     bx, by = marks["ekqo_bush"]
     cx, cy = marks["player_stop"]
     g.alpha_composite(image(palette, sprites["child_side"], CHARACTER), (cx, cy))
     ew = len(sprites[ekqo][0])
-    ex, ey = bx + 6, by + (-40 if ekqo_out else 8)
-    g.alpha_composite(halo(100, 0.35 + 1.3 * (0.8 if ekqo_out else 0.12)), (ex + ew // 2 - 50, ey + ew // 2 - 50))
+    ex, ey = bx + 28 - ew // 2, by + (13 - ew if ekqo_out else 6)
+    hs = ew + 56
+    g.alpha_composite(halo(hs, 0.35 + 1.3 * (0.8 if ekqo_out else 0.12)), (ex + ew // 2 - hs // 2, ey + ew // 2 - hs // 2))
     g.alpha_composite(image(palette, sprites[ekqo]), (ex, ey))
-    if "ekqo_mud" in sprites:   # muddy until his bath
-        g.alpha_composite(image(palette, sprites["ekqo_mud"]), (ex, ey))
+    if f"{ekqo}_mud" in sprites:   # muddy until his bath
+        g.alpha_composite(image(palette, sprites[f"{ekqo}_mud"]), (ex, ey))
     g.alpha_composite(image(palette, sprites["bush_big"], NIGHT), (bx, by))
     if "sparkle" in sprites:   # things to tap while exploring (QuestPlayer.Explore, same offsets)
         for _, x, y in marks.get("things", []):

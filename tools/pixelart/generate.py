@@ -65,7 +65,7 @@ class Art:
 
     def poly(self, pts, c):
         ys = [p[1] for p in pts]
-        for y in range(min(ys), max(ys) + 1):
+        for y in range(int(min(ys)), int(max(ys)) + 1):
             xs = []
             for i in range(len(pts)):
                 (x0, y0), (x1, y1) = pts[i], pts[(i + 1) % len(pts)]
@@ -501,6 +501,91 @@ sprite("ekqo_happy", ekqo("happy"))
 sprite("ekqo_talk", ekqo("talk"))
 sprite("ekqo_sleepy", ekqo("sleepy"))
 sprite("ekqo_mud", ekqo_mud())
+
+
+# He grows as the story goes on, so each growth stage has its own drawing: shrinking the big
+# one would smear its pixels. Stage 3 (Radiance) is the big drawing above, "ekqo"; Stage 1
+# (Spark, 24px, smaller than the child) and Stage 2 (Glow, 32px) are drawn here.
+
+def ekqo_young(size, mood="normal", dim=False):
+    """Ekqo at Stage 1 (size 24) or Stage 2 (size 32): the same body, with a simpler face."""
+    a = Art(size)
+    k = size / 44
+    body, shade = ("U", "V") if dim else ("e", "E")
+    pts = lambda *ps: [(x * k, y * k) for x, y in ps]
+    a.poly(pts((8, 23), (2, 12), (4, 7), (10, 8), (17, 19)), body)
+    a.poly(pts((36, 23), (42, 12), (40, 7), (34, 8), (27, 19)), body)
+    a.ellipse(size / 2, 25 * k, 15 * k, 13 * k, body)
+    a.ellipse(size / 2, 30 * k, 16.5 * k, 9.5 * k, body)
+    foot = round(14 * k)
+    for x in (foot, size - foot):
+        a.ellipse(x, 39 * k, 4.4 * k, 3 * k, body)
+    a.shade(body, shade, "F" if not dim else None, 1)
+    c, big = size // 2, size >= 32
+    pink = "M" if dim else "f"
+    for right in (False, True):
+        m = lambda x: size - 1 - x if right else x
+        for x, y in (((5, 8), (6, 8), (5, 9), (6, 9), (6, 10), (7, 10), (7, 11)) if big else ((4, 6), (4, 7), (5, 7), (5, 8))):
+            a.set(m(x), y, pink)
+    # the flame of light on his head, its tip leaning to one side
+    spark = "Y" if dim else "y"
+    if big:
+        a.rect(c - 3, 6, c + 2, 8, spark); a.rect(c - 2, 5, c + 1, 9, spark); a.rect(c - 1, 3, c + 1, 4, spark); a.rect(c, 2, c + 1, 2, spark); a.set(c + 1, 1, spark)
+    else:
+        a.rect(c - 2, 4, c + 1, 6, spark); a.rect(c - 1, 3, c + 1, 3, spark); a.rect(c, 2, c + 1, 2, spark); a.set(c + 1, 1, spark)
+    if not dim:
+        a.rect(c - 1, 6 if big else 5, c - 1, 7 if big else 5, "F")
+    a.outline("k")
+
+    # face: left eye at x..x+w-1, mirrored for the right one
+    w, h, x, y = (4, 6, 9, 15) if big else (3, 4, 6, 12)
+    for ex in (x, size - x - w):
+        if mood == "sleepy":
+            a.rect(ex, y + h - 3, ex + w - 1, y + h - 3, "k"); a.set(ex - 1, y + h - 4, "k"); a.set(ex + w, y + h - 4, "k")
+        elif mood == "happy":
+            a.rect(ex + 1, y + 1, ex + w - 2, y + 1, "k"); a.set(ex, y + 2, "k"); a.set(ex + w - 1, y + 2, "k")
+        else:
+            a.rect(ex, y, ex + w - 1, y + h - 1, "k")
+            if dim:                    # tired: heavy lids
+                a.rect(ex, y, ex + w - 1, y + h // 2 - 1, "V")
+            else:
+                a.rect(ex + 1, y + 1, ex + 1, y + h // 3, "F")
+            a.rect(ex + 1, y + h - 2, ex + w - 2, y + h - 2, "B")
+            if big and not dim:        # round the corners
+                for px in (ex, ex + w - 1):
+                    a.set(px, y, body); a.set(px, y + h - 1, body)
+    cheek = "M" if dim else "m"
+    for cx in (x - 3, size - x + 1):
+        a.rect(cx, y + h, cx + 1, y + h + (1 if big else 0), cheek)
+    my = y + h
+    if mood == "talk":
+        a.rect(c - 1, my, c, my + 1, "k"); a.rect(c - 1, my + 1, c, my + 1, "C")
+        if big:
+            a.rect(c - 1, my + 2, c, my + 2, "k"); a.rect(c - 2, my, c - 2, my + 2, "k"); a.rect(c + 1, my, c + 1, my + 2, "k")
+    elif mood == "happy":
+        a.rect(c - 2, my - 1, c + 1, my - 1, "k"); a.rect(c - 1, my, c, my, "C")
+    elif mood == "sleepy" or dim:
+        a.rect(c - 1, my, c, my, "k")
+    else:                              # small smile
+        a.set(c - 2, my - 1, "k"); a.rect(c - 1, my, c, my, "k"); a.set(c + 1, my - 1, "k")
+    return a
+
+
+def ekqo_young_mud(size):
+    """The mud spots for a Stage 1 or Stage 2 Ekqo."""
+    a = Art(size)
+    for x, y in ((8, 32), (33, 35), (27, 38), (13, 36)):
+        px, py = int(x * size / 44), int(y * size / 44)
+        a.set(px, py, "O"); a.set(px + 1, py, "o")
+    return a
+
+
+for prefix, size in (("ekqo1", 24), ("ekqo2", 32)):
+    sprite(f"{prefix}_dim", ekqo_young(size, dim=True))
+    sprite(prefix, ekqo_young(size))
+    for mood in ("happy", "talk", "sleepy"):
+        sprite(f"{prefix}_{mood}", ekqo_young(size, mood))
+    sprite(f"{prefix}_mud", ekqo_young_mud(size))
 
 
 # ---------------------------------------------------------------- word pictures and icons

@@ -63,6 +63,17 @@ namespace Ekqo.Core.Tests
         }
 
         [Test]
+        public void EkqoGrowsAlongTheStoryAndIsSmallAgainInEarlierQuests()
+        {
+            var bundle = TinyBundle();
+            Assert.AreEqual(1, QuestEngine.StageAtStart(bundle, "q01"));
+            Assert.AreEqual(1, QuestEngine.StageAtStart(bundle, "q02"));
+            bundle.Core.Quests[0].Ekqo.StageOnComplete = 2;
+            Assert.AreEqual(1, QuestEngine.StageAtStart(bundle, "q01"));
+            Assert.AreEqual(2, QuestEngine.StageAtStart(bundle, "q02"));
+        }
+
+        [Test]
         public void PlaysQ1ToTheEnd()
         {
             var engine = new QuestEngine(TinyBundle());
