@@ -146,10 +146,12 @@ namespace Ekqo.Game
     }
 
     /// <summary>
-    /// Ekqo at Stage 1 (Spark) as a pixel sprite: a little light spirit with floppy ears, a
+    /// Ekqo as a pixel sprite: a little light spirit with floppy ears, a
     /// flame of light on his head and big shiny eyes. He looks tired and dim until the child
     /// says hello, then glows. Glow runs 0 (dim) to 1 (bright). Expressions follow his state:
     /// happy after a right answer, talking while a line plays, sleepy at bedtime.
+    /// He starts out smaller than the child and grows with the story: each growth stage has its
+    /// own drawing and size (Stage 1 "ekqo1", Stage 2 "ekqo2", Stage 3 "ekqo").
     /// Place Halo in the world before Ekqo so it sits behind him.
     /// </summary>
     internal sealed class EkqoView : PixelSprite
@@ -161,17 +163,49 @@ namespace Ekqo.Game
         public float Happy;              // hop and smile after a right answer
         public float Mud = 1;            // mud spots until his bath (Chapter 1)
         public float Shake;              // a tummy rumble or a spicy bite: he wobbles side to side
-        public float StageScale = 1;     // bigger at Stage 2 (end of Chapter 1)
+        public float Growing = 1;        // stretches him while he grows into the next stage
         public readonly HaloView Halo = new HaloView();
         private readonly VisualElement _mud;
+        private string _art;             // the stage's sprites: _art, _art + "_happy"...
 
-        public EkqoView() : base("ekqo_dim")
+        /// <summary>His growth stage. Stages without a drawing of their own yet use the biggest one.</summary>
+        public int Stage { get; private set; }
+
+        /// <summary>His plain picture at this stage, for cards.</summary>
+        public string Portrait => _art;
+
+        private static string ArtFor(int stage)
+        {
+            var own = "ekqo" + Mathf.Max(1, stage);
+            return PixelArt.Has(own) ? own : "ekqo";
+        }
+
+        /// <summary>His size in map pixels at a stage.</summary>
+        public static Vector2 SizeAt(int stage)
+        {
+            var tex = PixelArt.Sprite(ArtFor(stage));
+            return tex != null ? new Vector2(tex.width, tex.height) : new Vector2(PixelArt.Tile, PixelArt.Tile);
+        }
+
+        /// <summary>Changes him to a growth stage's drawing and size, keeping his middle where it is.</summary>
+        public void SetStage(int stage)
+        {
+            var middle = Pos + Size * 0.5f;
+            Stage = Mathf.Max(1, stage);
+            _art = ArtFor(Stage);
+            Size = SizeAt(Stage);
+            Pos = middle - Size * 0.5f;
+            Growing = 1;
+            PixelArt.Show(_mud, _art + "_mud");
+        }
+
+        public EkqoView() : base("ekqo1_dim")
         {
             _mud = new VisualElement { pickingMode = PickingMode.Ignore };
             _mud.style.position = UnityEngine.UIElements.Position.Absolute;
             _mud.style.left = 0; _mud.style.top = 0; _mud.style.right = 0; _mud.style.bottom = 0;
-            PixelArt.Show(_mud, "ekqo_mud");
             Add(_mud);
+            SetStage(1);
         }
 
         public void Tick(float time, float dt)
@@ -179,21 +213,23 @@ namespace Ekqo.Game
             Glow = Mathf.MoveTowards(Glow, TargetGlow, dt * 0.6f);
             Happy = Mathf.MoveTowards(Happy, 0, dt * 0.8f);
             var mouthOpen = Talk > 0 && Mathf.Sin(time * 14) > 0;
-            SetSprite(Sleepy ? "ekqo_sleepy"
-                : Glow < 0.3f ? "ekqo_dim"
-                : Happy > 0.25f ? "ekqo_happy"
-                : mouthOpen ? "ekqo_talk"
-                : "ekqo");
+            SetSprite(Sleepy ? _art + "_sleepy"
+                : Glow < 0.3f ? _art + "_dim"
+                : Happy > 0.25f ? _art + "_happy"
+                : mouthOpen ? _art + "_talk"
+                : _art);
             _mud.style.display = Mud > 0 ? DisplayStyle.Flex : DisplayStyle.None;
             _mud.style.opacity = Mathf.Clamp01(Mud);
             var bob = Mathf.Sin(time * (Sleepy ? 1.2f : 2.4f)) * (Sleepy ? 1.2f : 2.4f) - Mathf.Abs(Mathf.Sin(time * 10)) * 12 * Happy;
             Shake = Mathf.MoveTowards(Shake, 0, dt * 0.7f);
             Nudge = new Vector2(Mathf.Round(Mathf.Sin(time * 45) * 3 * Shake), Mathf.Round(bob));
             var s = Talk > 0 ? Mathf.Abs(Mathf.Sin(time * 14)) * Talk : 0;
-            style.scale = new Scale(new Vector3(StageScale * (1 + 0.04f * s), StageScale * (1 - 0.04f * s), 1));
+            style.scale = new Scale(new Vector3(Growing * (1 + 0.04f * s), Growing * (1 - 0.04f * s), 1));
+            // The light reaches a little past him, however small he is.
+            Halo.Size = Size * Growing + new Vector2(56, 56);
             Halo.Pos = Pos + (Size - Halo.Size) * 0.5f;
             Halo.Nudge = Nudge;
-            Halo.Strength = (0.35f + Glow * 1.3f) * StageScale;
+            Halo.Strength = 0.35f + Glow * 1.3f;
             Halo.MarkDirtyRepaint();
         }
     }

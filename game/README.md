@@ -84,6 +84,7 @@ the last screen clears it.
 Quest 1 is drawn as a top-down pixel-art world with 32px tiles, all original Ekqo art:
 
 - `tools/pixelart/generate.py` draws every sprite from simple shapes (tiles, the child walking, Ekqo, word pictures `pic_<word>`, icons), outlines and shades them, and writes `Assets/Ekqo/Game/Quest/Resources/PixelArt.txt`: the palette plus each sprite with one letter per pixel (`.` is transparent). Change the art in `generate.py` and run `python3 tools/pixelart/generate.py`.
+- Ekqo grows with the story, and each growth stage has its own drawing: `ekqo1` (24px, smaller than the child, Quests 1-4), `ekqo2` (32px, from the end of Chapter 1) and `ekqo` (44px, Stage 3). A quest shows him at the stage he has at that point of the story, also when it is played again. To add a later stage, draw `ekqo4`, `ekqo4_happy`, `ekqo4_talk`, `ekqo4_sleepy`, `ekqo4_dim` and `ekqo4_mud`; until then he keeps the biggest drawing.
 - `Assets/Ekqo/Game/Quest/Resources/Garden.txt` is Grandma's garden as a tile map, plus marks (`@door`, `@player_stop`, `@ekqo_bush`, `@focus`) that place the child, Ekqo and the camera.
 - `PixelArt.cs` turns them into crisp (point-filtered) textures when the game starts. A new concept gets its picture from a `pic_<name>` sprite (for example `pic_hello` for `greet.hello`); concepts without one fall back to the drawings in `Drawings.cs`.
 - To check the art without Unity: `python3 tools/pixelart/preview.py /tmp` (needs Pillow) validates both files and writes `sprites.png` and `garden.png`.

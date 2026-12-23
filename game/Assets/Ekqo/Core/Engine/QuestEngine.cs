@@ -44,6 +44,22 @@ namespace Ekqo.Core.Engine
             _bundle.Core.World.Chapters.OrderBy(c => c.Number).SelectMany(c => c.Quests)
                 .FirstOrDefault(id => !State.CompletedQuests.Contains(id));
 
+        /// <summary>
+        /// Ekqo's growth stage when a quest begins, from the quests before it in the story. A
+        /// quest that is played again shows him at the size he had then.
+        /// </summary>
+        public static int StageAtStart(Bundle bundle, string questId)
+        {
+            var quests = bundle.Core.Quests.ToDictionary(q => q.Id);
+            var stage = 1;
+            foreach (var id in bundle.Core.World.Chapters.OrderBy(c => c.Number).SelectMany(c => c.Quests))
+            {
+                if (id == questId) break;
+                if (quests.TryGetValue(id, out var earlier)) stage = Math.Max(stage, earlier.Ekqo?.StageOnComplete ?? 1);
+            }
+            return quests.TryGetValue(questId, out var quest) ? Math.Max(stage, quest.Ekqo?.StageOnStart ?? 1) : stage;
+        }
+
         public void StartQuest(string questId)
         {
             if (!_quests.TryGetValue(questId, out var quest)) throw new ArgumentException($"Unknown quest {questId}");
