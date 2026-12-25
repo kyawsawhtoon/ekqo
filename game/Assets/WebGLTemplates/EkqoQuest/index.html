@@ -13,6 +13,7 @@
              gap: 18px; color: #fff7d6; background: #1b1d3a; padding: 16px; box-sizing: border-box; text-align: center; }
     #start h1 { margin: 0; font-size: 34px; color: #ffd666; }
     #start p { margin: 0; font-size: 18px; opacity: 0.85; max-width: 460px; }
+    #start p.small { font-size: 15px; opacity: 0.7; }
     #name { font-size: 26px; padding: 12px 18px; border-radius: 16px; border: 0; width: min(320px, 90vw);
             text-align: center; background: #fffaeb; color: #281e3c; }
     #go { font-size: 26px; font-weight: 700; padding: 14px 40px; border-radius: 22px; border: 0;
@@ -29,10 +30,12 @@
   <div id="start">
     <h1>Ekqo</h1>
     <p>Grown-ups: type your child's name or nickname, then tap Start. Turn the sound on.</p>
+    <p class="small">Ekqo waits for your child to speak, so please allow the microphone. It only notices that someone is talking. Nothing is recorded or sent.</p>
     <input id="name" maxlength="20" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="Name">
     <button id="go" disabled>Start</button>
   </div>
   <div id="loading">Loading Ekqo… <span id="pct"></span></div>
+  <script src="ekqo-mic.js?v={{{ LOADER_FILENAME }}}"></script>
   <script src="Build/{{{ LOADER_FILENAME }}}"></script>
   <script>
     var nameBox = document.getElementById("name");
@@ -49,6 +52,7 @@
       if (window.speechSynthesis) {
         try { var u = new SpeechSynthesisUtterance(" "); u.volume = 0; speechSynthesis.speak(u); speechSynthesis.getVoices(); } catch (e) { }
       }
+      if (window.EkqoMic) window.EkqoMic.prepare();   // without a microphone, a tap is enough
       nameBox.blur();
       document.getElementById("start").remove();
       var loading = document.getElementById("loading");

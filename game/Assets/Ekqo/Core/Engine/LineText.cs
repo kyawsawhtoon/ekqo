@@ -17,6 +17,7 @@ namespace Ekqo.Core.Engine
     public sealed class TapOption
     {
         public string Text;
+        public string Spoken;    // Text to say aloud: the child's own name is left out ("My name is ...")
         public string Concept;   // the concept it stands for, when it is one word
         public bool Correct;
         public string Support;   // what it means in the support language ("no"), for the hint
@@ -136,7 +137,8 @@ namespace Ekqo.Core.Engine
 
         /// <summary>
         /// Tap answers for a say/use step: the right answers from the content, plus one
-        /// distractor when there is only one right answer, so tapping is still a choice.
+        /// distractor when there is only one right answer, so tapping is still a choice (unless
+        /// the content says there is only one thing to say here).
         /// </summary>
         public List<TapOption> Options(string questId, Step step)
         {
@@ -158,6 +160,9 @@ namespace Ekqo.Core.Engine
             else if (ex.Pattern != null)
             {
                 Add(options, Pattern(ex.Pattern, ex.SlotValues), null, true, PatternSupport(ex.Pattern, ex.SlotValues));
+                // No recording can have the child's name in it.
+                if (options.Count > 0 && ex.SlotValues != null)
+                    options[0].Spoken = Pattern(ex.Pattern, ex.SlotValues.ToDictionary(kv => kv.Key, kv => kv.Value == "{player_name}" ? "..." : kv.Value));
                 // A name pattern gets the same sentence with someone else's name as the distractor.
                 if (ex.SlotValues != null && ex.SlotValues.Values.Contains("{player_name}"))
                 {
@@ -170,6 +175,7 @@ namespace Ekqo.Core.Engine
             else if (line?.Accept?.Count > 0)
                 Add(options, line.Accept[0], ConceptOf(line.Accept[0]), true, ConceptOf(line.Accept[0]) != null ? Gloss(ConceptOf(line.Accept[0])) : "");
 
+            if (line?.OneAnswer == true) return options.Where(o => o.Correct).ToList();
             if (line?.Wrong?.Count > 0)
                 for (var i = 0; i < line.Wrong.Count; i++)
                 {
@@ -205,7 +211,7 @@ namespace Ekqo.Core.Engine
         private static void Add(List<TapOption> options, string text, string concept, bool correct, string support, string picture = null)
         {
             if (string.IsNullOrEmpty(text) || options.Any(o => o.Text == text)) return;
-            options.Add(new TapOption { Text = text, Concept = concept, Correct = correct, Support = support ?? "", Picture = picture });
+            options.Add(new TapOption { Text = text, Spoken = text, Concept = concept, Correct = correct, Support = support ?? "", Picture = picture });
         }
 
         private static string At(List<string> list, int i) => list != null && i < list.Count && !string.IsNullOrEmpty(list[i]) ? list[i] : null;

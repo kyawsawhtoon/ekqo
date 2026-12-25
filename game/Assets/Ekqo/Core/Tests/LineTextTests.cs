@@ -89,6 +89,17 @@ namespace Ekqo.Core.Tests
             var options = t.Options("q01", step);
             Assert.AreEqual("နာမည် Su ပါ", options.Single(o => o.Correct).Text);
             Assert.AreEqual("နာမည် Ekqo ပါ", options.Single(o => !o.Correct).Text);
+            Assert.AreEqual("နာမည် ... ပါ", options.Single(o => o.Correct).Spoken, "a recording can't have the child's name");
+            Assert.AreEqual("နာမည် Ekqo ပါ", options.Single(o => !o.Correct).Spoken);
+        }
+
+        [Test]
+        public void OneAnswerShowsNoWrongChoice()
+        {
+            var bundle = Q1Bundle();
+            bundle.Edition.Quests[0].Lines["say_hello"] = new Line { OneAnswer = true };
+            var step = new Step { Id = "say_hello", Type = "say", Expects = new Expects { Concepts = new List<string> { "greet.hello" } } };
+            Assert.AreEqual("မင်္ဂလာပါ", new LineText(bundle).Options("q01", step).Single().Text);
         }
 
         [Test]

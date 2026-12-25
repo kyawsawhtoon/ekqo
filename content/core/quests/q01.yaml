@@ -11,6 +11,7 @@ topics: [greet.hello, word.name, q.who, ans.yes, ans.no, nature.light, sky.star,
 patterns: [pat.my_name_is, pat.whats_your_name]
 listening_weight: heavy          # Q1-Q3 lean on hear/show/echo with short answers
 reuses: []
+answers: tap_and_talk           # Kyaw (25 Dec): tap an answer, then say it
 discoveries: [ekqo.name]
 ekqo: { stage_on_start: 1, abilities: [word_book, hint_glow] }
 rewards: [glow_jar]

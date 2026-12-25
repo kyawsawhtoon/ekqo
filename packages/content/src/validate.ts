@@ -206,6 +206,7 @@ for (const ed of existsSync(editionsDir) ? readdirSync(editionsDir) : []) {
       if (l?.tap_picture && l.tap_picture.length !== (l.tap ?? []).length) err(`${file}#${s.id}`, `tap_picture needs one picture for each tap answer`);
       if (l?.wrong_picture && l.wrong_picture.length !== (l.wrong ?? []).length) err(`${file}#${s.id}`, `wrong_picture needs one picture for each wrong answer`);
       if (l?.wrong_support && l.wrong_support.length !== (l.wrong ?? []).length) err(`${file}#${s.id}`, `wrong_support needs one meaning for each wrong answer`);
+      if (l?.one_answer && l.wrong?.length) err(`${file}#${s.id}`, `one_answer can't have wrong answers`);
       for (const t of l?.wrong ?? []) if (l?.accept?.includes(t)) err(`${file}#${s.id}`, `wrong answer ${t} is also accepted`);
     }
   }

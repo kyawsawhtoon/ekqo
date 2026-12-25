@@ -56,6 +56,26 @@ namespace Ekqo.Core.Engine
         }
     }
 
+    /// <summary>
+    /// How often the child says an answer out loud after tapping it. Only answers given with a
+    /// working microphone count. The game hears that they spoke, not what they said.
+    /// </summary>
+    public sealed class SpeakingCount
+    {
+        public int Answers;
+        public int Spoke;
+        /// <summary>Of those spoken, the ones that needed Ekqo to say it first.</summary>
+        public int SpokeAfterHelp;
+
+        public void Record(bool spoke, bool afterHelp)
+        {
+            Answers++;
+            if (!spoke) return;
+            Spoke++;
+            if (afterHelp) SpokeAfterHelp++;
+        }
+    }
+
     /// <summary>Everything needed to resume play. Stored locally and synced to the API.</summary>
     public sealed class SaveSnapshot
     {
@@ -72,5 +92,6 @@ namespace Ekqo.Core.Engine
         public int Sparks;
         public Dictionary<string, WordProgress> Words = new Dictionary<string, WordProgress>();
         public CareState Care = new CareState();
+        public SpeakingCount Speaking = new SpeakingCount();
     }
 }

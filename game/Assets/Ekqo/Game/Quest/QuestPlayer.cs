@@ -17,10 +17,11 @@ namespace Ekqo.Game
     /// Plays one quest from the content bundle with tap answers (architecture 3, build order:
     /// "Q1 as the vertical slice played with tap answers"). The quest engine decides every step;
     /// this class only shows them: lines, listen-first teaching, say steps, review and rewards.
-    /// Speech recognition plugs into the say steps later (architecture 4.2).
+    /// In Quest 1 the child also says the answer they tap (QuestPlayer.TapAndTalk.cs). Speech
+    /// recognition plugs into the say steps later (architecture 4.2).
     /// </summary>
     [RequireComponent(typeof(UIDocument))]
-    public sealed class QuestPlayer : MonoBehaviour
+    public sealed partial class QuestPlayer : MonoBehaviour
     {
         [SerializeField] private string edition = "my";
         [SerializeField] private string questId = "q01";
@@ -249,6 +250,7 @@ namespace Ekqo.Game
             _engine = new QuestEngine(_bundle, save);
             _events.Clear();
             _engine.Events += _events.Enqueue;
+            _spokeBefore = (_engine.State.Speaking.Answers, _engine.State.Speaking.Spoke);
 
             yield return TitleCard(playedBefore);
             _engine.StartQuest(questId);
@@ -1025,6 +1027,7 @@ namespace Ekqo.Game
             {
                 yield return SayLine(step.Speaker, prompt.Text, prompt.Support, $"{_quest.Id}/{step.Id}");
             }
+            if (_quest.Answers == TapAndTalk) { yield return AskTapAndTalk(step); yield break; }
             // Answer Ekqo in your own words; the cards stand in for speech until the game can
             // listen. The explanation is read out only once per play, so it doesn't repeat.
             // Kyaw (7 Dec): the first time, teach the light bulbs before the child answers.
@@ -1035,11 +1038,7 @@ namespace Ekqo.Game
             if (!lesson && !string.IsNullOrEmpty(step.Task) && e.RepeatIndex == 1 && e.Attempt == 1) yield return English(step.Task);
             _askedBefore = true;
 
-            var options = Shuffle(_text.Options(_quest.Id, step));
-            // A repeated step (wash three parts, introduce three people) doesn't offer a used answer again.
-            if (_usedFor != step.Id) { _usedFor = step.Id; _used.Clear(); }
-            if (options.Any(o => o.Correct && !_used.Contains(o.Text)))
-                options = options.Where(o => !(o.Correct && _used.Contains(o.Text))).ToList();
+            var options = AnswerOptions(step);
             var sides = ChoiceColumns();
             sides[0].parent.EnableInClassList("choices--many", options.Count > 2);
             var cards = new Dictionary<TapOption, VisualElement>();
@@ -1049,35 +1048,10 @@ namespace Ekqo.Game
             var bulbs = new Dictionary<TapOption, VisualElement>();
             foreach (var o in options)
             {
-                var card = new VisualElement();
-                card.AddToClassList("card");
-                card.AddToClassList("card--phrase");
-                var picture = CardPicture(o);
-                if (picture != null) card.Add(picture);
-                var text = new MixedText(font, "card__text");
-                text.AddToClassList("script");
-                text.SetText(o.Text);
-                card.Add(text);
-                // With the Burmese text off, a pre-reader card shows a speaker: the hint light says it.
-                if (picture == null)
-                {
-                    var listen = new IconView(IconView.Kind.Speaker);
-                    listen.AddToClassList("card__listen");
-                    listen.AddToClassList("script-alt");
-                    card.Add(listen);
-                }
-                // What it means, shown by the hint (and after a wrong tap).
-                var meaning = Text(o.Support, "card__gloss", "hint", "hidden");
-                card.Add(meaning);
+                var card = AnswerCard(o, out var meaning, out var bulb);
                 meanings[o] = meaning;
                 var option = o;
                 card.RegisterCallback<ClickEvent>(_ => picked = option);
-                // Every answer has its own hint light: what it means, and how to say it.
-                var bulb = new VisualElement();
-                bulb.AddToClassList("card__hint");
-                var bulbIcon = new IconView(IconView.Kind.Hint) { pickingMode = PickingMode.Ignore };
-                bulbIcon.AddToClassList("card__hint-icon");
-                bulb.Add(bulbIcon);
                 bulb.RegisterCallback<ClickEvent>(evt =>
                 {
                     evt.StopPropagation();   // a hint is not an answer
@@ -1085,7 +1059,6 @@ namespace Ekqo.Game
                     StopHint();
                     _hintRoutine = StartCoroutine(HowToSay(new List<TapOption> { option }, cards, meanings));
                 });
-                card.Add(bulb);
                 bulbs[o] = bulb;
                 sides[cards.Count % 2].Add(card);
                 cards[o] = card;
@@ -1142,6 +1115,56 @@ namespace Ekqo.Game
             foreach (var c in cards.Values) c.RemoveFromClassList("card--glow");
 
             cards[answer].AddToClassList("card--right");
+            Accept(answer, hinted);
+        }
+
+        /// <summary>The answers for a step, in a random order.</summary>
+        private List<TapOption> AnswerOptions(Step step)
+        {
+            var options = Shuffle(_text.Options(_quest.Id, step));
+            // A repeated step (wash three parts, introduce three people) doesn't offer a used answer again.
+            if (_usedFor != step.Id) { _usedFor = step.Id; _used.Clear(); }
+            if (options.Any(o => o.Correct && !_used.Contains(o.Text)))
+                options = options.Where(o => !(o.Correct && _used.Contains(o.Text))).ToList();
+            return options;
+        }
+
+        /// <summary>One answer's card: its picture, its words, its meaning (hidden at first) and its hint light.</summary>
+        private VisualElement AnswerCard(TapOption o, out Label meaning, out VisualElement bulb)
+        {
+            var card = new VisualElement();
+            card.AddToClassList("card");
+            card.AddToClassList("card--phrase");
+            var picture = CardPicture(o);
+            if (picture != null) card.Add(picture);
+            var text = new MixedText(font, "card__text");
+            text.AddToClassList("script");
+            text.SetText(o.Text);
+            card.Add(text);
+            // With the Burmese text off, a pre-reader card shows a speaker: the hint light says it.
+            if (picture == null)
+            {
+                var listen = new IconView(IconView.Kind.Speaker);
+                listen.AddToClassList("card__listen");
+                listen.AddToClassList("script-alt");
+                card.Add(listen);
+            }
+            // What it means, shown by the hint (and after a wrong tap).
+            meaning = Text(o.Support, "card__gloss", "hint", "hidden");
+            card.Add(meaning);
+            // Every answer has its own hint light: what it means, and how to say it.
+            bulb = new VisualElement();
+            bulb.AddToClassList("card__hint");
+            var bulbIcon = new IconView(IconView.Kind.Hint) { pickingMode = PickingMode.Ignore };
+            bulbIcon.AddToClassList("card__hint-icon");
+            bulb.Add(bulbIcon);
+            card.Add(bulb);
+            return card;
+        }
+
+        /// <summary>Tells the engine the child's right answer.</summary>
+        private void Accept(TapOption answer, bool hinted)
+        {
             _used.Add(answer.Text);
             _lastOption = answer;
             _lastAnswer = answer.Text;
@@ -1176,7 +1199,7 @@ namespace Ekqo.Game
         }
 
         /// <summary>The hint for answers: each one lights up, with its meaning in English and then in Burmese.</summary>
-        private IEnumerator HowToSay(List<TapOption> options, Dictionary<TapOption, VisualElement> cards, Dictionary<TapOption, Label> meanings)
+        private IEnumerator HowToSay(List<TapOption> options, Dictionary<TapOption, VisualElement> cards, Dictionary<TapOption, Label> meanings, string speaker = "child")
         {
             _ekqo.TargetGlow = Mathf.Max(_ekqo.TargetGlow, 0.8f);
             foreach (var o in options)
@@ -1185,7 +1208,7 @@ namespace Ekqo.Game
                 cards[o].AddToClassList("card--glow");
                 yield return English(SpokenSupport(o));
                 // The child's own answer: Ekqo's mouth stays still (Kyaw, 15 Dec).
-                yield return Speak("child", o.Concept != null ? $"word/{o.Concept}" : null, o.Text);
+                yield return Speak(speaker, o.Concept != null ? $"word/{o.Concept}" : null, o.Spoken);
                 yield return new WaitForSeconds(0.3f);
                 cards[o].RemoveFromClassList("card--glow");
             }
@@ -1413,6 +1436,10 @@ namespace Ekqo.Game
                 chips.Add(chip);
             }
             panel.Add(chips);
+            // For the grown-up (and the MVP test): how often the child really spoke.
+            var answers = _engine.State.Speaking.Answers - _spokeBefore.answers;
+            if (answers > 0)
+                panel.Add(Text($"Spoke out loud: {_engine.State.Speaking.Spoke - _spokeBefore.spoke} of {answers} answers", "panel__text", "panel__text--small"));
             var choice = 0;
             var buttons = new VisualElement();
             buttons.AddToClassList("panel__buttons");

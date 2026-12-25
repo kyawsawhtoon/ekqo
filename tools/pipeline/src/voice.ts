@@ -101,6 +101,18 @@ export function collectClips(bundle: Bundle): Clip[] {
         ];
         // The answer is said back by Ekqo, and by the asking character after a wrong tap.
         for (const a of answers) { add("ekqo", a); add(step.speaker, a); }
+        // Tap-and-talk (Kyaw, 25 Dec): a narrator, not Ekqo, names the answer choices. The
+        // child's name can't be recorded, so that answer is said with a gap ("My name is ...").
+        if (quest.answers === "tap_and_talk") {
+          const shown = [...(line?.tap ?? answers), ...(line?.wrong ?? [])];
+          if (ex.pattern && Object.values(ex.slot_values ?? {}).includes("{player_name}")) {
+            const say = (name: string) => pattern(ex.pattern, Object.fromEntries(
+              Object.entries(ex.slot_values as Record<string, string>).map(([k, v]) => [k, v === "{player_name}" ? name : v])));
+            add("ekqo", say("..."));
+            shown.push(say("..."), say("{ekqo}"));
+          }
+          for (const a of shown) add("narrator", a);
+        }
         // What the character says back after a right answer.
         add(step.speaker, line?.reply);
       } else if (step.type === "teach") {
@@ -138,6 +150,7 @@ export const ENGLISH_UI = [
   "Tap the light to hear an answer.",
   "Every answer has a light. It tells you what the answer means and how to say it.",
   "Now say your answer out loud, then tap it.",
+  "Tap your answer, then say it!",
   "About Ekqo",
   "You got the word book!",
   "New power!",

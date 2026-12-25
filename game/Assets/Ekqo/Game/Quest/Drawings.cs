@@ -428,7 +428,7 @@ namespace Ekqo.Game
     /// <summary>Small icons for buttons and reward cards.</summary>
     internal sealed class IconView : VisualElement
     {
-        public enum Kind { Next, Speaker, WordBook, Jar, Page, Hint, Gear, Arrow }
+        public enum Kind { Next, Speaker, WordBook, Jar, Page, Hint, Gear, Arrow, Mic }
         private readonly Kind _kind;
         public Color Ink = new Color(0.16f, 0.12f, 0.24f);
         public float Glow;
@@ -498,6 +498,12 @@ namespace Ekqo.Game
                     p.Fill();
                     Draw.ArcStroke(p, c + new Vector2(s * 0.1f, 0), s * 0.4f, -45, 45, Ink, 4);
                     Draw.ArcStroke(p, c + new Vector2(s * 0.1f, 0), s * 0.75f, -45, 45, Ink, 4);
+                    break;
+                case Kind.Mic:
+                    Draw.RoundRect(p, new Rect(c.x - s * 0.32f, c.y - s, s * 0.64f, s * 1.15f), s * 0.32f, Ink);
+                    Draw.ArcStroke(p, c + new Vector2(0, -s * 0.15f), s * 0.6f, 0, 180, Ink, 4);
+                    Draw.Stroke(p, Ink, 4, c + new Vector2(0, s * 0.45f), c + new Vector2(0, s * 0.9f));
+                    Draw.Stroke(p, Ink, 4, c + new Vector2(-s * 0.4f, s * 0.9f), c + new Vector2(s * 0.4f, s * 0.9f));
                     break;
                 case Kind.WordBook:
                     Draw.RoundRect(p, new Rect(c.x - s, c.y - s * 0.75f, s * 2, s * 1.5f), s * 0.12f, new Color(0.55f, 0.35f, 0.75f));
