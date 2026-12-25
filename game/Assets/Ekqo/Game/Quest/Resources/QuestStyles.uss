@@ -89,6 +89,15 @@ Label { -unity-text-generator: advanced; white-space: normal; color: rgb(40, 30,
 .card:active  { scale: 0.95 0.95; }
 .card--right  { border-color: rgb(63, 155, 70); background-color: rgb(214, 245, 200); }
 .card--wrong  { opacity: 0.45; }
+/* Tap-and-talk (Quest 1): the tapped answer grows, the others fade, and a ring shows it listens. */
+.card--chosen { scale: 1.12 1.12; border-color: rgb(255, 179, 71); }
+.card--faded  { opacity: 0.35; }
+.listen-ring  { position: absolute; left: -22px; right: -22px; top: -22px; bottom: -22px; border-radius: 18px;
+                border-width: 8px; border-color: rgb(255, 214, 102); }
+.listen-ring__mic  { position: absolute; left: 50%; bottom: -34px; margin-left: -29px; width: 58px; height: 58px; border-radius: 29px;
+                     border-width: 4px; border-color: rgb(27, 26, 44); background-color: rgb(255, 226, 122);
+                     align-items: center; justify-content: center; }
+.listen-ring__icon { width: 80%; height: 80%; }
 .card--glow   { border-color: rgb(255, 179, 71); background-color: rgb(255, 240, 190); }
 .card__picture { width: 130px; height: 120px; }
 .card__hint   { position: absolute; right: -18px; top: -18px; width: 48px; height: 48px; border-radius: 10px;

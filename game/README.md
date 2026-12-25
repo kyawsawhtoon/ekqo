@@ -61,7 +61,16 @@ quest engine and the Burmese content bundle. The code is in `Assets/Ekqo/Game/Qu
 5. A few minutes later, open https://kyawsawhtoon.github.io/ekqo/chapter1/ on the tablet.
    The bottom-left corner shows the build time, so you can tell a new build from a cached one.
 
-**Answers are taps for now.** Each say step shows the right phrase and one other phrase.
+**Quest 1: tap an answer, then say it.** A narrator names each answer while its card bounces.
+Tapping one starts the microphone, and any voice-like sound counts as saying it: the tap already
+tells the game which answer the child means. If it stays quiet for 5 seconds, Ekqo says the answer
+and listens once more, and then the tap is enough. Without a microphone the tap is always enough.
+The sound is measured on the tablet (`WebGLTemplates/EkqoQuest/ekqo-mic.js`) and is never recorded
+or sent. The quest complete card shows how many answers were spoken out loud. A quest works this
+way when its core content has `answers: tap_and_talk`. In the Unity editor there is no microphone,
+so the game pretends the child spoke.
+
+**Quests 2-4: answers are taps.** Each say step shows the right phrase and other phrases.
 The child says it out loud and taps it. Speech recognition plugs in here later (architecture 4.2).
 
 **Voice.** Every line, word and answer is pre-recorded with Azure's Burmese neural voices
@@ -95,7 +104,7 @@ Quest 1 is drawn as a top-down pixel-art world with 32px tiles, all original Ekq
 | --- | --- | --- | --- |
 | `Assets/Ekqo/Core` | `Ekqo.Core` | 4 | Quest engine. Pure C# (`noEngineReferences`), tests in `Core/Tests` |
 | `Assets/Ekqo/Content` | `Ekqo.Content` | 6 | Loads `bundle.json` into the Core models |
-| `Assets/Ekqo/Speech` | `Ekqo.Speech` | 3 | `ISpeechService` and the web bridge |
+| `Assets/Ekqo/Speech` | `Ekqo.Speech` | 3 | `ISpeechService` and the web bridge, `MicService` (did the child speak?) |
 | `Assets/Ekqo/Game` | `Ekqo.Game` | 1 | Bootstrap, UI Toolkit styles, the week-1 text spike, Quest 1 (`Quest/`) |
 | `Assets/Plugins/WebGL` | | 3 | `EkqoSpeech.jslib` (Unity ↔ browser) |
 | `Assets/WebGLTemplates/Ekqo` | | 1, 3 | Page template with tap-to-start and the Azure Speech JS SDK |

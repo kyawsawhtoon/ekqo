@@ -202,6 +202,9 @@ export const Quest = z.object({
   rewards: z.array(id),
   unlocks: z.array(z.string()).optional(),
   music: id.optional(),
+  /** How the child answers. "tap_and_talk": a narrator names each answer, the child taps one and
+   *  says it, and any voice-like sound counts. Left out, the child only taps. */
+  answers: z.literal("tap_and_talk").optional(),
   task: z.record(z.unknown()).optional(),
   steps: z.array(Step).min(1),
 });
@@ -325,6 +328,8 @@ export const Line = z.object({
   reply: z.string().optional(),
   reply_support: z.string().optional(),
   accept_from_pattern: z.boolean().optional(),
+  /** There is only one thing to say here (hello back), so no wrong choice is shown. */
+  one_answer: z.boolean().optional(),
   /** Reviewed alternatives for the text or prompt, played at random (the line bank). */
   variants: z.array(z.object({
     text: z.string(),

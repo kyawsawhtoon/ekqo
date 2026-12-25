@@ -1,6 +1,6 @@
 {
  "schema": "ekqo.bundle/1",
- "version": "a9d10b2d9aae",
+ "version": "140295af90da",
  "core": {
   "world": {
    "schema": "ekqo.world/1",
@@ -1740,6 +1740,7 @@
     "rewards": [
      "glow_jar"
     ],
+    "answers": "tap_and_talk",
     "steps": [
      {
       "id": "light_falls",
@@ -4930,15 +4931,14 @@
       "accept": [
        "မင်္ဂလာပါ"
       ],
-      "wrong": [
-       "တာ့တာ"
-      ],
-      "wrong_support": [
-       "Bye"
-      ],
+      "reply": "မင်္ဂလာပါ",
+      "reply_support": "Hello!",
+      "one_answer": true,
       "status": "draft"
      },
      "say_name": {
+      "reply": "ဝမ်းသာလိုက်တာ",
+      "reply_support": "I'm so glad!",
       "accept_from_pattern": true,
       "status": "draft"
      },
@@ -5021,6 +5021,8 @@
       "wrong_picture": [
        "play"
       ],
+      "reply": "ဝမ်းသာလိုက်တာ",
+      "reply_support": "I'm so glad!",
       "status": "draft"
      },
      "say_sleep_there": {
@@ -5036,6 +5038,8 @@
       "wrong_picture": [
        "eat"
       ],
+      "reply": "ကြိုက်တယ်",
+      "reply_support": "I like it!",
       "status": "draft"
      }
     }

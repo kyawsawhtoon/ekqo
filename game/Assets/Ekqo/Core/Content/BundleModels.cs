@@ -74,6 +74,7 @@ namespace Ekqo.Core.Content
         public List<string> Rewards = new List<string>();
         public List<string> Unlocks = new List<string>();
         public string Music;
+        public string Answers;         // "tap_and_talk": tap an answer, then say it; null: tap only
         public List<Step> Steps = new List<Step>();
     }
 
@@ -207,6 +208,7 @@ namespace Ekqo.Core.Content
         public string Reply;                                   // what the speaker says back after a right answer
         public string ReplySupport;
         public bool AcceptFromPattern;
+        public bool OneAnswer;                                 // only one thing to say: no wrong choice
         public List<LineVariant> Variants = new List<LineVariant>();
         public int? LiveUntilVariants;
         public string Status;

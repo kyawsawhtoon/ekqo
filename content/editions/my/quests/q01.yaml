@@ -28,9 +28,10 @@ lines:
   whisper_hello:  { text: "မင်္ဂလာပါ...", status: draft }
   who:            { text: "ဘယ်သူလဲ", status: draft }
   # Kyaw's playtest (1 Dec): wrong answers must fit the question, so each has its own.
-  say_hello:      { accept: [မင်္ဂလာပါ], wrong: [တာ့တာ], wrong_support: [Bye], status: draft }
+  # Kyaw (25 Dec): saying hello back has one answer. Ekqo's replies reuse lines from Quest 2.
+  say_hello:      { accept: [မင်္ဂလာပါ], one_answer: true, reply: "မင်္ဂလာပါ", reply_support: "Hello!", status: draft }
   # ekqo_name and ask_name are generated from pat.my_name_is / pat.whats_your_name
-  say_name:       { accept_from_pattern: true, status: draft }
+  say_name:       { accept_from_pattern: true, reply: "ဝမ်းသာလိုက်တာ", reply_support: "I'm so glad!", status: draft }
   dont_be_scared: { text: "မကြောက်နဲ့", status: draft }
   say_scared:
     prompt: "ကြောက်လား"
@@ -45,5 +46,5 @@ lines:
   say_not_star:   { prompt: "မင်းကကော ကြယ်လား", support: "Are you a star too?", accept: [မဟုတ်ဘူး], wrong: [ဟုတ်ကဲ့], wrong_support: ["Yes"], status: draft }
   say_your_garden: { prompt: "ဒါ မင်းခြံလား", support: "Is this your garden?", accept: [ဟုတ်ကဲ့], wrong: [မဟုတ်ဘူး], wrong_support: ["No"], status: draft }
   sleepy:         { text: "အိပ်ချင်တယ်...", support: "I'm sleepy...", status: draft }
-  say_come_home:  { accept: [အိမ်ကို လိုက်ခဲ့], wrong: [ကစားရအောင်], wrong_support: ["Let's play!"], wrong_picture: [play], status: draft }
-  say_sleep_there: { accept: [အဲဒီမှာ အိပ်လို့ရတယ်], wrong: [ထမင်းစားရအောင်], wrong_support: ["Let's eat!"], wrong_picture: [eat], status: draft }
+  say_come_home:  { accept: [အိမ်ကို လိုက်ခဲ့], wrong: [ကစားရအောင်], wrong_support: ["Let's play!"], wrong_picture: [play], reply: "ဝမ်းသာလိုက်တာ", reply_support: "I'm so glad!", status: draft }
+  say_sleep_there: { accept: [အဲဒီမှာ အိပ်လို့ရတယ်], wrong: [ထမင်းစားရအောင်], wrong_support: ["Let's eat!"], wrong_picture: [eat], reply: "ကြိုက်တယ်", reply_support: "I like it!", status: draft }

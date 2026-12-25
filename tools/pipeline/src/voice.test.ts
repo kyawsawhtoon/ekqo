@@ -20,6 +20,10 @@ if (existsSync(bundlePath)) {
     assert.ok(texts.has(t), `missing clip for ${t}`);
   assert.ok(![...texts].some((t) => t.includes("{")), "no unfilled slots");
   console.log(`voice: ${clips.length} clips collected from the my bundle`);
+  // Quest 1 (tap-and-talk): the narrator names every answer choice.
+  const narrated = new Set(clips.filter((c) => c.speaker === "narrator").map((c) => c.text));
+  for (const t of ["မင်္ဂလာပါ", "နာမည် ... ပါ", "နာမည် အက်ကို ပါ", "ကြောက်တယ်", "မကြောက်ဘူး", "ဟုတ်ကဲ့", "မဟုတ်ဘူး", "အိမ်ကို လိုက်ခဲ့", "ကစားရအောင်", "အဲဒီမှာ အိပ်လို့ရတယ်", "ထမင်းစားရအောင်"])
+    assert.ok(narrated.has(t), `the narrator needs a clip for ${t}`);
   const english = collectEnglish(JSON.parse(readFileSync(bundlePath, "utf8")));
   const en = new Set(english.map((c) => c.text));
   for (const t of ["yes", "no", "flower", "tree", "house", "I'm not scared", "My name is ...", "My name is Ekqo",

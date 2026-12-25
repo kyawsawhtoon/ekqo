@@ -139,6 +139,18 @@ namespace Ekqo.Core.Tests
         }
 
         [Test]
+        public void CountsHowOftenTheChildSpeaks()
+        {
+            var speaking = new SaveSnapshot().Speaking;
+            speaking.Record(spoke: true, afterHelp: false);
+            speaking.Record(spoke: true, afterHelp: true);
+            speaking.Record(spoke: false, afterHelp: true);
+            Assert.AreEqual(3, speaking.Answers);
+            Assert.AreEqual(2, speaking.Spoke);
+            Assert.AreEqual(1, speaking.SpokeAfterHelp);
+        }
+
+        [Test]
         public void NeedsRiseOnlyDuringPlayAndOnlyWhenUnlocked()
         {
             var bundle = TinyBundle();
