@@ -13,6 +13,7 @@
              gap: 18px; color: #fff7d6; background: #1b1d3a; padding: 16px; box-sizing: border-box; text-align: center; }
     #start h1 { margin: 0; font-size: 34px; color: #ffd666; }
     #start p { margin: 0; font-size: 18px; opacity: 0.85; max-width: 460px; }
+    #start p.small { font-size: 15px; opacity: 0.7; }
     #name { font-size: 26px; padding: 12px 18px; border-radius: 16px; border: 0; width: min(320px, 90vw);
             text-align: center; background: #fffaeb; color: #281e3c; }
     #go { font-size: 26px; font-weight: 700; padding: 14px 40px; border-radius: 22px; border: 0;
@@ -29,11 +30,13 @@
   <div id="start">
     <h1>Ekqo</h1>
     <p>Grown-ups: type your child's name or nickname, then tap Start. Turn the sound on.</p>
+    <p class="small">Ekqo waits for your child to speak, so please allow the microphone. It only notices that someone is talking. Nothing is recorded or sent.</p>
     <input id="name" maxlength="20" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="Name">
     <button id="go" disabled>Start</button>
   </div>
   <div id="loading">Loading Ekqo… <span id="pct"></span></div>
-  <script src="Build/776693d575ffe5075dd04f329ccd9d01.loader.js"></script>
+  <script src="ekqo-mic.js?v=7b666e682d6a6ab12f86e45fab6aed61.loader.js"></script>
+  <script src="Build/7b666e682d6a6ab12f86e45fab6aed61.loader.js"></script>
   <script>
     var nameBox = document.getElementById("name");
     var go = document.getElementById("go");
@@ -49,6 +52,7 @@
       if (window.speechSynthesis) {
         try { var u = new SpeechSynthesisUtterance(" "); u.volume = 0; speechSynthesis.speak(u); speechSynthesis.getVoices(); } catch (e) { }
       }
+      if (window.EkqoMic) window.EkqoMic.prepare();   // without a microphone, a tap is enough
       nameBox.blur();
       document.getElementById("start").remove();
       var loading = document.getElementById("loading");
@@ -72,9 +76,9 @@
         }
       }, 5000);
       createUnityInstance(document.getElementById("unity-canvas"), {
-        dataUrl: "Build/705ae893853fa5bc74c002a1de2ba7ac.data.unityweb",
-        frameworkUrl: "Build/6069a637f6e69a1cf7e79ec2eb1493be.framework.js.unityweb",
-        codeUrl: "Build/465c6f03051b8d5e190699234dd1d629.wasm.unityweb",
+        dataUrl: "Build/1ed8b603efdc15c12ce076718fbbb391.data.unityweb",
+        frameworkUrl: "Build/a77bb001eeb04aac805eaebc674e9f12.framework.js.unityweb",
+        codeUrl: "Build/310c97abb7762a0431457d30c8a31a8a.wasm.unityweb",
         streamingAssetsUrl: "StreamingAssets",
         companyName: "DefaultCompany",
         productName: "EkQo",
